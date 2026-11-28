@@ -21,7 +21,9 @@ from matchstats.domain.tracking import TrackPoint
 SHEET_INTERVAL_S = 2.0  # ein Kontaktbogen-Bild alle 2 Sekunden
 SHEET_SCALE = 1.0  # volle Auflösung, damit IDs ferner Spieler lesbar bleiben
 LABEL_SCALE = 0.75  # Schriftgröße der ID
-UNCERTAIN_ABOVE = 0.5  # Teamklasse mit größerer Unsicherheit wird dünn gezeichnet
+# Dünn gezeichnet, sobald die Unsicherheit der Teamklasse darüber liegt (0 = schon bei einer
+# abweichenden Stimme).
+UNCERTAIN_ABOVE = 0.0
 # Farben in BGR.
 TEAM_COLORS = {
     "team_a": (255, 0, 0),  # blau

@@ -3,10 +3,11 @@
 Taktische Auswertung aus eigenen Videoaufnahmen von Ligaspielen: Positionsdaten, Heatmaps,
 Formation, Kompaktheit. Leitprinzip: **Daten -> Erkenntnisse -> Darstellung.**
 
-Stand: Woche 1, Aufgabe T3 (Erkennung). Der Befehl `matchstats run` erzeugt bisher nur ein
-leeres, gültiges Ergebnis. `matchstats sample-frames` zieht die Testbilder (siehe "Testset"),
-`matchstats evaluate` misst die Detektoren (siehe "Erkennung messen"). Tracking und
-Teamzuordnung kommen in T4 und T5.
+Stand: Woche 1, Aufgabe T6 (Ausgabe). `matchstats run` verarbeitet ein Video vollständig:
+Personen erkennen, zu Spuren verbinden (mit Ausgleich der Kamerabewegung), Teams nach Trikotfarbe
+zuordnen und das Ergebnis als Video und Dateien ausgeben. Die Zuordnung ist noch fehleranfällig.
+`matchstats sample-frames` zieht die Testbilder (siehe "Testset"), `matchstats evaluate` misst die
+Detektoren (siehe "Erkennung messen"), `matchstats evaluate-teams` die Teamzuordnung.
 
 ## Voraussetzungen
 - Windows 11, Python 3.12 oder neuer (getestet mit 3.13), Git
@@ -31,10 +32,35 @@ py -3.13 -m venv .venv-labelstudio
 
 ## Benutzen
 ```powershell
-matchstats run clip.mp4 --out ergebnis/
+# Zusatzpakete für Tracking und Erkennung (torch als CPU-Version)
+pip install -e ".[track,detect]" --extra-index-url https://download.pytorch.org/whl/cpu
+matchstats run data\clips\clip1.mp4 --out data\ergebnis\clip1 [--config meine.toml] [--no-render]
 ```
-Ergebnis: `ergebnis/tracks.json` (Format siehe `src/matchstats/domain/result.py`).
-Eigene Parameter: `--config meine.toml` (Standardwerte: `src/matchstats/infrastructure/default.toml`).
+Im Ausgabeordner liegen danach:
+
+| Datei | Inhalt |
+|---|---|
+| `detections.json` | Erkennungen je ausgewertetem Bild |
+| `camera.json` | geschätzte Kamerabewegung |
+| `tracks.json` | Spuren mit Boxen und Sichtbarkeit (`uncertainty` ist noch immer leer) |
+| `id_switch_candidates.json` | Stellen, an denen eine ID gewechselt haben könnte |
+| `teams.json` | Teamklasse, Stimmen und Unsicherheit je Spur |
+| `summary.json` | Kennzahlen und Laufzeiten |
+| `render\` | `tracks.mp4` (halbe Geschwindigkeit), `sheet_*.png` und `switches\`; entfällt mit `--no-render` |
+
+- **Ausgabe unter `data\`:** Die Bilder zeigen Personen. Nur `data\` und `ergebnis\` sind vom Git
+  ausgeschlossen.
+- **Abbruch mitten im Lauf:** Teilergebnisse bleiben liegen; der nächste `run` braucht einen neuen
+  Ordner und beginnt von vorn.
+
+- **Belegter Ordner:** Liegt eine dieser Dateien oder `render\` schon im Ausgabeordner, bricht
+  `run` ab und ändert nichts. Andere Dateien im Ordner stören nicht.
+- **Konfiguration:** Standardwerte stehen in `src\matchstats\infrastructure\default.toml`. `run`
+  nutzt das Aufnahme-Profil "unbekannt"; `--config` schaltet den Kameraausgleich darum nicht ab.
+- **Farben im Video:** Blau = team_a, Rot = team_b, Gelb = Torwart, Grau = Schiedsrichter,
+  Weiß = ohne Klasse, Magenta = neben dem Rasen. Welche Mannschaft "a" ist, ist zufällig.
+- **Dünner Rahmen:** Teamklasse unsicher (mindestens eine abweichende Stimme), ohne Klasse, neben
+  dem Rasen oder Person in diesem Bild nicht gesehen (Position überbrückt).
 
 ## Testset (T2)
 Das Testset besteht aus 60 von Hand beschrifteten Bildern: 20 pro Clip, gleichmäßig gezogen
@@ -89,18 +115,15 @@ Der Import kopiert das Video (Original bleibt unverändert). Gültige Profilwert
 Profil-Überschreibungen (`settings` in `clip.json`) gelten für neue Läufe von `matchstats track`.
 Die vorhandenen T3-Daten wurden einmalig mit `python tools\migrate_t3b.py` übernommen.
 
-## Tracking (T4)
+## Tracking in der Bibliothek (T4)
 ```powershell
-# [track]: scipy + OpenCV (Tracking, Video); [detect]: RF-DETR (Erkennung), siehe oben
-pip install -e ".[track,detect]" --extra-index-url https://download.pytorch.org/whl/cpu
 matchstats track --game spiel-001 --clip clip1 [--variant whole|tiles] [--no-render]
 matchstats track --game spiel-001 --clip clip1 --run run-001   # Erkennung wiederverwenden
 ```
-Erkennt Personen auf jedem N-ten Bild und verbindet sie zu Spuren (ohne Kamerabewegung, ohne
-Teamzuordnung). Ohne `--run` entsteht ein neuer Lauf; mit `--run` bleiben dessen Parameter
-gültig und `detections.json` wird wiederverwendet, wenn die Erkennungs-Parameter gleich sind.
-Im Lauf-Ordner: `detections.json`, `tracks.json`, `summary.json` (Kennzahlen, Laufzeiten) und
-`render/tracks.mp4` (halbe Geschwindigkeit) plus `render/sheet_*.png` (alle 2 s, volle Auflösung).
+Gleicher Ablauf wie `run`, aber für einen Clip der Bibliothek; Aufnahme-Profil und
+Einstellungen aus `clip.json` gelten. Ohne `--run` entsteht ein neuer Lauf; mit `--run` bleiben
+dessen Parameter gültig, und gespeicherte Zwischenergebnisse werden wiederverwendet, wenn die
+zugehörigen Parameter gleich sind. Die Ergebnisdateien liegen im Lauf-Ordner.
 
 ## Entwickeln
 ```powershell

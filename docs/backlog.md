@@ -1,12 +1,12 @@
 # Backlog (gepflegt vom Planer)
 
-Stand: 2026-11-28. Grundlage: `docs/woche1-spezifikation.md` v1.6, Git-Stand 7a3628b plus T5b2 (Commit folgt); T5 umgesetzt, laut Spezifikation folgt T6. Reihenfolge der Spezifikation: ... T4b -> **T5** -> T6 -> T7.
+Stand: 2026-11-28. Grundlage: `docs/woche1-spezifikation.md` v1.6, T6 umgesetzt, laut Spezifikation folgt T7. Reihenfolge der Spezifikation: ... T5 -> **T6** -> T7.
 
 ## Nächste Aufgabe
 
-Noch keine Aufgabe bereit. Die Entwicklungsschleife hält nach T5b2 an (Grenze 3 Aufgaben).
+**T7 Bericht und Entscheidung**
 
-- **Status:** wartet auf Antwort. Laut Spezifikation folgt **T6 Ausgabe** (Entwurf unter "Danach"); erst nach den Rückfragen als `bereit` festlegen.
+- **Status:** noch nicht begonnen. Kennzahlen T3 bis T5, Laufzeiten, 6 Beispielbilder, Entscheidungsnotiz (Detektor, Kacheln, N, Lizenz). Damit endet Woche 1.
 
 ## Offene Nachbesserungen aus Reviews (nicht eingeplant)
 
@@ -25,11 +25,7 @@ Noch keine Aufgabe bereit. Die Entwicklungsschleife hält nach T5b2 an (Grenze 3
 
 ## Rückfragen
 
-Offen, vor der nächsten Aufgabe (Empfehlung jeweils zuerst):
-
-- **R1 Was kommt als Nächstes?** (A) T6 wie in der Spezifikation: Woche 1 wird fertig, die Teamfehler bleiben und werden in T7 benannt. (B) Zuerst Tracker-ID-Wechsel untersuchen: eventuell weniger gemischte Spuren, Ursache und Erfolg nicht belegt, T6/T7 verschieben sich. (C) Zuerst Torwart/Schiedsrichter-Zuordnung verbessern: weniger dick falsche Rahmen möglich, nur an einem Spiel prüfbar, T6/T7 verschieben sich.
-- **R2 Wann wird ein Rahmen dünn (unsicher)?** Heute Unsicherheit über 0,5; von 23 gemischten Spuren ist nur 1 dünn. (A) Sobald eine Stimme abweicht: alle gemischten dünn (23 von 50), stabil falsche bleiben dick. (B) Über 0,25: weniger dünne Rahmen als A, Anzahl noch nicht gemessen, Wert geraten. (C) Bei 0,5 lassen: nichts zu tun, dick heißt weiterhin nicht verlässlich.
-- **R3 Alter Befehl `matchstats run` in T6?** (A) Auf den neuen Ablauf umstellen und alten Code löschen: nur ein Weg, Löschen braucht deine Zustimmung. (B) Unverändert lassen: nichts geht verloren, zwei Wege bleiben nebeneinander.
+Keine blockierende Frage offen.
 
 - **Zurückgestellt, nicht blockierend (Lizenz): Embedding-Modell für Teamzuordnung.** Nur falls Farbmerkmale auf weiterem Material nicht reichen. Optionen dann: (A) bei Farbmerkmalen bleiben, (B) kleines frei lizenziertes Embedding-Modell (nur Apache/MIT), (C) Handkorrektur je Spur. Empfehlung dann: A, solange die Genauigkeit gut ist.
 
@@ -43,10 +39,12 @@ Offen, vor der nächsten Aufgabe (Empfehlung jeweils zuerst):
 - 2026-11-25, T5c1 (Mindesthöhe senkt Wechselrate, aber Mannschaften fallen zusammen): Auftraggeber entschied **"Filter committen, Standard 0"**. Weiter mit T5c2 (Gruppierung).
 - 2026-11-28, Wechselrate vor T5b2 (clip1 46,0 %, 23 von 50; Sichtprüfung 34 richtig, 14 gemischt, 2 Torhüter in team_a): Auftraggeber entschied **"Ja, T5b2 jetzt"** (Option A: Teamfarben ins Video, Spuren mit Unsicherheit über 0,5 dünn zeichnen).
 
+- 2026-11-28, Rückfrage R1 "Was kommt als Nächstes?": Auftraggeber entschied **"T6 Ausgabe"**.
+- 2026-11-28, Plan T6 bestätigt (**"Ja, alles A"**): (1) `uncertainty` je Messpunkt in `tracks.json` bleibt `null` (Platzhalter), die Team-Unsicherheit bleibt in `teams.json`. (2) Rahmen dünn, sobald bei der Teamwahl eine Stimme abweicht (R2-A). (3) `matchstats run <video> --out <ordner>` führt den echten Ablauf aus, der Platzhalter-Code wird gelöscht; das Löschen ist damit erlaubt (R3-A).
+
 ## Danach
 
-1. **T6 Ausgabe:** Annotiertes Video (Box, konstante ID, Teamfarbe aus T5b2) plus Datei mit allen Spuren, Felder Sichtbarkeit und Unsicherheit (Unsicherheit aus `teams.json` statt Platzhalter, sofern T5b2 sie liefert), Schema-Test. Umgang mit dem alten Befehl `matchstats run` siehe Rückfrage R3. Volllauf auf clip1 darf über Nacht laufen.
-2. **T7 Bericht und Entscheidung:** Kennzahlen T3 bis T5, Laufzeiten, 6 Beispielbilder, Entscheidungsnotiz (Detektor, Kacheln, N, Lizenz). Danach ist Woche 1 laut Spezifikation zu Ende; Planer meldet `fertig` und schlägt vor, `product-owner` oder Auftraggeber über Woche 2 entscheiden zu lassen.
+Nach T7 ist Woche 1 laut Spezifikation zu Ende; Planer meldet `fertig` und schlägt vor, `product-owner` oder Auftraggeber über Woche 2 entscheiden zu lassen.
 
 Zurückgestellt, nicht eingeplant:
 
@@ -68,7 +66,9 @@ Zurückgestellt, nicht eingeplant:
 - T5c1 bdcafcc: Abstimmungs-Mindesthöhe `team_vote_min_box_height`, Filter vor Stichprobe, Standard 0 (aus, Entscheidung des Auftraggebers 2026-11-25; geprüfter Wert 48 px). Messung (Backend-Engineer): Testset H1 nur Boxen ab 48 px: gesamt 71,6 % (Basis 66,1 %), team_a 81,7 % (84,4 %), team_b 79,1 % (66,9 %), Abdeckung 61,4 % (830 von 1352). clip1: Wechselrate 45,2 % -> 20,3 %, `null`-Spuren 0 -> 4, team_a/team_b 24/49 -> 52/17. **Kein Nachweis besserer Zuordnung:** Kontaktbogen 10 von 73 Spuren (3 stabil richtig, 3 stabil falsch = Nicht-Spieler, 4 wechselnd); beide Trikotfarben fallen bei team_a zusammen. Entscheidung `docs/entscheidungen/0011-teamzuordnung-t5c1.md`.
 - T5c2a 321c10b: Farbmerkmal K3 (`color-lab`). Testset H1 gesamt 93,0 % (Basis 66,1 %), team_a 97,2, team_b 94,9, Torwart 36,8, Schiedsrichter 89,5, unbekannt 5; je Clip 90,1/94,8/93,9. clip1 ohne Rasen-Filter: team_a 30, team_b 23, Torwart 9, Schiedsrichter 11, `null` 0, Wechselrate 53,4 % (vorher 45,2; Zwischenstand). Vorbehalte in `docs/entscheidungen/0012-teamzuordnung-t5c2a.md`. Dazu 4a55c47: Importreihenfolge in Tests für ruff korrigiert.
 - T5c2b 7a3628b: Rasen-Filter vor der Teamgruppierung (`teams.json` Version 2). Testset H1 mit Filter 92,5 % (ohne 93,0), 10 echte Boxen verworfen. clip1: team_a 26, team_b 21, Torwart 0, Schiedsrichter 3, `null` 23 (`off_field`), Wechselrate 46,0 % (23 von 50; ohne Filter 39 von 73). Sichtprüfung Lead: 23 ausgeschlossene alle Nicht-Spieler; 50 mit Klasse: 34 richtig, 0 Feldspieler stabil falsch, 2 Torhüter in team_a, 14 gemischt. Entscheidung `docs/entscheidungen/0013-rasenfilter-t5c2b.md`.
-- T5b2 (Commit folgt direkt nach dieser Änderung): Teams im Lauf und Spuren in Teamfarbe. `pytest` 889 grün, 1 übersprungen; ruff grün; Review freigegeben. clip1 run-005: A 26, B 21, Torwart 0, Schiedsrichter 3, `null` 0, `off_field` 23, Wechselrate 46,0 %, Teams 8,8 s, Darstellung ca. 85 s. Sichtprüfung Lead (6 Kontaktbögen, grob): gut: meiste weiße Spieler blau, dunkle rot, Linienrichter grau, kein Magenta auf Spielern. Schlecht: weiße Spieler rot (Spur 7, 12, 22), Schiedsrichter Spur 6 blau (dünn) und Spur 36 rot dick, Torwart Spur 55 blau dick, Spur 61 und 1 blau auf dunklem Spieler (ID-Wechsel vermutet), einige Spieler ohne Rahmen; von 23 gemischten Spuren nur 1 dünn, dicke Teamfarbe ist also nicht verlässlich.
+- T5b2 22bf08a: Teams im Lauf und Spuren in Teamfarbe. `pytest` 889 grün, 1 übersprungen; ruff grün; Review freigegeben. clip1 run-005: A 26, B 21, Torwart 0, Schiedsrichter 3, `null` 0, `off_field` 23, Wechselrate 46,0 %, Teams 8,8 s, Darstellung ca. 85 s. Sichtprüfung Lead (6 Kontaktbögen, grob): gut: meiste weiße Spieler blau, dunkle rot, Linienrichter grau, kein Magenta auf Spielern. Schlecht: weiße Spieler rot (Spur 7, 12, 22), Schiedsrichter Spur 6 blau (dünn) und Spur 36 rot dick, Torwart Spur 55 blau dick, Spur 61 und 1 blau auf dunklem Spieler (ID-Wechsel vermutet), einige Spieler ohne Rahmen; von 23 gemischten Spuren nur 1 dünn, dicke Teamfarbe ist also nicht verlässlich.
+- T6 Ausgabe (Commit mit diesem Eintrag): `matchstats run <video> --out <ordner>` führt den echten Ablauf aus, Schema-Test für `tracks.json`, dünne Rahmen bei jeder abweichenden Teamstimme. Handlauf `data/ergebnis/t6_clip1`: rund 9,7 min für 60 s Video, 73 Spuren, feldgleich zu run-005; 23 von 50 Spuren mit Klasse dünn. Entscheidung `docs/entscheidungen/0014-ausgabe-t6.md`.
+- Review T6, offen: falscher Typ in der Konfiguration oder Fehler aus torch geben einen Traceback; `UNCERTAIN_ABOVE` ist keine Konfiguration; kein Test für einen erfolgreichen `python -m`-Lauf.
 
 ## Stopp-Gründe
 

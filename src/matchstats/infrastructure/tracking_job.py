@@ -1,5 +1,8 @@
-"""Verdrahtet den Track-Lauf: Bibliothek, Lauf, Detektor, Kamera, Stufen, Teams, Darstellung,
-summary."""
+"""Verdrahtet den Ablauf: Detektor, Kamera, Stufen, Teams, Darstellung, summary.
+
+Einstiege: `run_track_job` (Clip der Bibliothek, Befehl `track`) und `run_video_job` (einzelnes
+Video in einen Ordner, Befehl `run`).
+"""
 
 import time
 from collections.abc import Mapping
@@ -29,7 +32,13 @@ from matchstats.infrastructure import team_factory
 from matchstats.infrastructure.config_loader import load_settings
 from matchstats.infrastructure.json_io import write_json_atomic
 from matchstats.infrastructure.opencv_camera import OpenCvCameraMotionEstimator
-from matchstats.infrastructure.stage_files import FileStageStore
+from matchstats.infrastructure.result_store import TRACKS_FILE
+from matchstats.infrastructure.stage_files import (
+    CAMERA_FILE,
+    DETECTIONS_FILE,
+    TEAMS_FILE,
+    FileStageStore,
+)
 from matchstats.infrastructure.track_render import render_tracks
 from matchstats.infrastructure.video_source import OpenCvFrameSource
 
@@ -38,7 +47,19 @@ SUMMARY_FILE = "summary.json"
 # 2: Kennzahlen zu ID-Wechsel-Kandidaten ergänzt; 3: Kamerabewegung ergänzt; 4: Teams ergänzt
 SUMMARY_SCHEMA_VERSION = 4
 SWITCH_FILE = "id_switch_candidates.json"
+RENDER_DIR = "render"
 SWITCH_SCHEMA_VERSION = 1
+# Alles, was ein Ablauf in seinen Ordner schreibt; liegt davon etwas im Ausgabeordner von `run`,
+# gilt er als belegt.
+RESULT_ENTRIES = (
+    DETECTIONS_FILE,
+    CAMERA_FILE,
+    TRACKS_FILE,
+    SWITCH_FILE,
+    TEAMS_FILE,
+    SUMMARY_FILE,
+    RENDER_DIR,
+)
 # Bibliotheken, deren Version im Ergebnis festgehalten wird (nur wenn installiert).
 _TRACKED_PACKAGES = ("numpy", "scipy", "opencv-python", "opencv-python-headless", "rfdetr", "torch")
 
@@ -126,6 +147,41 @@ def run_track_job(
 
     run_dir = library.run_dir(game, clip_id, run_id)
     source = OpenCvFrameSource(library.clip_dir(game, clip_id) / Path(clip.source_file).name)
+    summary = _run_stages(source, run_dir, settings, variant, render)
+    return TrackJobResult(run_id=run_id, run_dir=run_dir, summary=summary)
+
+
+def run_video_job(
+    video: Path, out_dir: Path, config: Path | None = None, render: bool = True
+) -> dict[str, Any]:
+    """Ein einzelnes Video verarbeiten (ohne Bibliothek); liefert die summary.
+
+    Ohne clip.json gilt das Aufnahme-Profil "unbekannt". Alle Prüfungen laufen, bevor etwas
+    geschrieben oder erkannt wird; vorhandene Ergebnisse werden nie überschrieben.
+    """
+    settings = load_settings(config)
+    source = OpenCvFrameSource(video)
+    _check_output_folder(out_dir)
+    # Jetzt anlegen: ein unmöglicher Pfad soll nicht erst nach der Erkennung auffallen.
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return _run_stages(source, out_dir, settings, "whole", render)
+
+
+def _check_output_folder(out_dir: Path) -> None:
+    if out_dir.exists() and not out_dir.is_dir():
+        raise ValueError(f"Ausgabeordner ist eine Datei: {out_dir}")
+    present = [name for name in RESULT_ENTRIES if (out_dir / name).exists()]
+    if present:
+        raise ValueError(
+            f"Ausgabeordner {out_dir} enthält schon Ergebnisse ({', '.join(present)}); "
+            "bitte einen anderen Ordner wählen"
+        )
+
+
+def _run_stages(
+    source: OpenCvFrameSource, run_dir: Path, settings: Settings, variant: str, render: bool
+) -> dict[str, Any]:
+    """Alle Stufen für ein Video; Ergebnisse und summary.json landen in run_dir."""
     store = FileStageStore(run_dir)
     versions = collect_versions()
     detector_name = f"rfdetr-{settings.detector_model}-{variant}"
@@ -194,7 +250,7 @@ def run_track_job(
 
     if render:
         start = time.perf_counter()
-        render_tracks(source, result, run_dir / "render", candidates, teams)
+        render_tracks(source, result, run_dir / RENDER_DIR, candidates, teams)
         seconds["render"] = time.perf_counter() - start
 
     summary = {
@@ -209,4 +265,4 @@ def run_track_job(
         "camera_null_share": camera_null_share,
     }
     write_json_atomic(run_dir / SUMMARY_FILE, summary)
-    return TrackJobResult(run_id=run_id, run_dir=run_dir, summary=summary)
+    return summary

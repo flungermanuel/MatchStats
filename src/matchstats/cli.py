@@ -6,9 +6,9 @@ Verdrahtet die Schichten.
 import argparse
 import sys
 from pathlib import Path
+from typing import Any
 
 from matchstats.application.library import LibraryError
-from matchstats.application.pipeline import run_pipeline
 from matchstats.domain.library import ANGLES, CAMERA_MOTIONS, Match, RecordingProfile
 from matchstats.infrastructure.clip_table import format_clip_table
 from matchstats.infrastructure.config_loader import load_settings
@@ -20,12 +20,12 @@ from matchstats.infrastructure.evaluation_job import (
 )
 from matchstats.infrastructure.file_library import FileLibrary
 from matchstats.infrastructure.frame_sampler import FrameSamplingError, sample_frames
-from matchstats.infrastructure.result_store import save_result
 from matchstats.infrastructure.testset_loader import TestsetFormatError
 
 DEFAULT_LIBRARY = Path("data/library")
 # Gleich wie tracking_job.VARIANTS; hier fest, damit cv2/scipy nicht beim Import geladen werden.
 TRACK_VARIANTS = ("whole", "tiles")
+INSTALL_HINT = 'pip install -e ".[track,detect]"'
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -36,6 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("clip", type=Path, help="Pfad zum Video (z. B. clip.mp4)")
     run.add_argument("--out", type=Path, required=True, help="Ausgabeordner (z. B. ergebnis/)")
     run.add_argument("--config", type=Path, default=None, help="Eigene Konfiguration (TOML)")
+    run.add_argument("--no-render", action="store_true", help="Kein Video und keine Kontaktbögen")
 
     sample = sub.add_parser("sample-frames", help="Testbilder gleichmäßig aus Videos ziehen")
     sample.add_argument("clips", type=Path, nargs="+", help="Ein oder mehrere Videos")
@@ -117,10 +118,19 @@ def _run_command(args: argparse.Namespace) -> int:
         print(f"Fehler: Video nicht gefunden: {args.clip}", file=sys.stderr)
         return 2
 
-    settings = load_settings(args.config)
-    result = run_pipeline(args.clip.name, settings)
-    target = save_result(result, args.out)
-    print(f"Fertig: {target}")
+    try:
+        # Erst hier importieren: cv2/scipy stehen nur im Extra "track".
+        from matchstats.infrastructure.tracking_job import run_video_job
+
+        summary = run_video_job(args.clip, args.out, args.config, render=not args.no_render)
+    except ModuleNotFoundError as err:  # auch erst beim Bau des Detektors möglich
+        print(f"Fehler: {err}. Bitte installieren: {INSTALL_HINT}", file=sys.stderr)
+        return 2
+    except (ValueError, OSError) as err:
+        print(f"Fehler: {err}", file=sys.stderr)
+        return 2
+    print(f"Fertig: {args.out}")
+    _print_summary(summary)
     return 0
 
 
@@ -232,8 +242,12 @@ def _track_command(args: argparse.Namespace) -> int:
     except (LibraryError, ValueError, OSError) as err:
         print(f"Fehler: {err}", file=sys.stderr)
         return 2
-    summary = job.summary
     print(f"Lauf {job.run_id}: {job.run_dir}")
+    _print_summary(job.summary)
+    return 0
+
+
+def _print_summary(summary: dict[str, Any]) -> None:
     print(
         f"Spuren: {summary['track_count']}, pro Minute: {summary['tracks_per_minute']}, "
         f"mittlere Länge (s): {summary['mean_track_seconds']}, "
@@ -257,7 +271,6 @@ def _track_command(args: argparse.Namespace) -> int:
         f"Darstellung {seconds['render']}; "
         f"Erkennung wiederverwendet: {summary['detections_reused']}"
     )
-    return 0
 
 
 def main(argv: list[str] | None = None) -> int:

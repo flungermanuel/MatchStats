@@ -24,7 +24,7 @@ from matchstats.infrastructure import track_render  # noqa: E402
 BLUE, RED, YELLOW = (255, 0, 0), (0, 0, 255), (0, 255, 255)  # BGR
 GREY, WHITE, MAGENTA, CYAN = (128, 128, 128), (255, 255, 255), (255, 0, 255), (255, 255, 0)
 BACKGROUND = 120
-WIDTH, HEIGHT = 800, 240
+WIDTH, HEIGHT = 900, 240
 BOX_Y, BOX_W, BOX_H = 100, 40, 80
 
 
@@ -40,7 +40,9 @@ def team(track_id, label, uncertainty=0.0, off_field=False):
         (team(1, "team_b"), RED, False),
         (team(1, "goalkeeper"), YELLOW, False),
         (team(1, "referee"), GREY, False),
-        (team(1, "team_a", 0.5), BLUE, False),  # genau 0,5 ist noch sicher
+        (team(1, "team_a", 0.0), BLUE, False),  # alle Stimmen einig
+        (team(1, "team_a", 0.125), BLUE, True),  # schon eine abweichende Stimme
+        (team(1, "team_a", 0.5), BLUE, True),
         (team(1, "team_a", 0.51), BLUE, True),
         (team(1, "referee", 0.75), GREY, True),
         (team(1, "team_b", None), RED, True),
@@ -51,7 +53,7 @@ def team(track_id, label, uncertainty=0.0, off_field=False):
     ],
 )
 def test_team_style_gives_color_and_uncertainty_per_case(entry, color, uncertain):
-    assert track_render.UNCERTAIN_ABOVE == 0.5
+    assert track_render.UNCERTAIN_ABOVE == 0.0
     assert track_render.team_style(entry) == (color, uncertain)
 
 
@@ -100,12 +102,13 @@ def left_edge(sheet, track_id):
 
 CASES = {  # Spur-ID -> (Team-Eintrag, gesehen, Farbe, dick)
     1: (team(1, "team_a"), True, BLUE, True),
-    2: (team(2, "team_b", 0.5), True, RED, True),
+    2: (team(2, "team_b", 0.0), True, RED, True),
     3: (team(3, "goalkeeper", 0.51), True, YELLOW, False),
     4: (team(4, "referee"), True, GREY, True),
     5: (team(5, None, None), True, WHITE, False),
     6: (team(6, None, None, off_field=True), True, MAGENTA, False),
     7: (team(7, "team_a"), False, BLUE, False),  # unsichtbar: dünn trotz sicherer Klasse
+    8: (team(8, "team_b", 0.125), True, RED, False),  # eine Stimme weicht ab
 }
 
 

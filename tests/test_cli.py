@@ -1,29 +1,32 @@
-"""Abnahmetest T1: `matchstats run clip.mp4 --out ergebnis/` erzeugt ein leeres Ergebnis."""
+"""Kommandozeile: `matchstats run` (T6) und `sample-frames`, `evaluate`."""
 
 import json
 import subprocess
 import sys
 
+import pytest
+
 from conftest import requires_ffmpeg
 from matchstats.cli import main
 
 
-def _fake_clip(tmp_path):
-    # In T1 wird das Video nicht gelesen; eine kleine Dummy-Datei genügt.
+def test_run_creates_a_valid_result(tmp_path, monkeypatch):
+    pytest.importorskip("cv2")
+    from test_run_cli import install_fakes
+    from test_track_cli import _write_video
+
+    install_fakes(monkeypatch)
     clip = tmp_path / "clip.mp4"
-    clip.write_bytes(b"dummy")
-    return clip
-
-
-def test_run_creates_empty_valid_result(tmp_path):
+    _write_video(clip)
     out = tmp_path / "ergebnis"
-    code = main(["run", str(_fake_clip(tmp_path)), "--out", str(out)])
+
+    code = main(["run", str(clip), "--out", str(out)])
 
     assert code == 0
     result = json.loads((out / "tracks.json").read_text(encoding="utf-8"))
     assert result["schema_version"] == 2
     assert result["source"] == "clip.mp4"  # nur der Dateiname, kein Pfad
-    assert result["tracks"] == []
+    assert result["tracks"] != []
     assert result["config"]["detect_every"] == 5
 
 
@@ -74,16 +77,16 @@ def test_sample_frames_command_fails_with_exit_2_for_missing_clip(tmp_path, caps
     assert capsys.readouterr().err.strip() != ""
 
 
-def test_module_entry_point_works(tmp_path):
-    out = tmp_path / "ergebnis"
+def test_module_entry_point_reports_a_missing_clip_with_exit_code_2(tmp_path):
+    missing = tmp_path / "gibt_es_nicht.mp4"
     proc = subprocess.run(
-        [sys.executable, "-m", "matchstats", "run", str(_fake_clip(tmp_path)), "--out", str(out)],
+        [sys.executable, "-m", "matchstats", "run", str(missing), "--out", str(tmp_path / "o")],
         capture_output=True,
         text=True,
     )
 
-    assert proc.returncode == 0, proc.stderr
-    assert (out / "tracks.json").exists()
+    assert proc.returncode == 2, proc.stderr
+    assert "gibt_es_nicht.mp4" in proc.stderr
 
 
 def test_evaluate_reports_missing_testset_with_exit_code_2(tmp_path):

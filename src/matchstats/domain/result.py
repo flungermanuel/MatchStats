@@ -13,7 +13,7 @@ class RunResult:
     source: str  # nur der Dateiname des Videos, kein Pfad
     settings: dict
     tracks: tuple[Track, ...] = ()
-    # Unbekannt bleibt None (nicht 0), z. B. beim leeren Ergebnis von `run`.
+    # Unbekannt bleibt None (nicht 0).
     fps: float | None = None
     frame_count: int | None = None
     versions: dict[str, str] = field(default_factory=dict)

@@ -24,7 +24,9 @@ class TrackPoint:
     h: float
     visible: bool  # True = vom Detektor gesehen, False = vom Tracker überbrückt
     score: float | None  # Detektor-Score; None, wenn nicht gesehen
-    uncertainty: float | None = None  # Platzhalter für T6, in T4 immer None
+    # Platzhalter, immer None: Je Messpunkt gibt es noch keine Unsicherheit (die der
+    # Teamklasse steht je Spur in teams.json).
+    uncertainty: float | None = None
 
 
 @dataclass(frozen=True)
