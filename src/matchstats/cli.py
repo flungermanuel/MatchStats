@@ -244,6 +244,13 @@ def _track_command(args: argparse.Namespace) -> int:
         f"pro Spur-Minute: {summary['id_switch_candidates_per_track_minute']}"
     )
     seconds = summary["stage_seconds"]
+    team_time = (
+        "wiederverwendet" if summary["teams_reused"] else f"Laufzeit (s): {seconds['teams']}"
+    )
+    print(
+        f"Teams: {summary['team_counts']}, neben dem Platz: {summary['team_off_field_count']}, "
+        f"ohne Klasse: {summary['team_null_count']}; {team_time}"
+    )
     print(
         f"Laufzeit (s): Erkennung {seconds['detection']}, Kamera {seconds['camera']}, "
         f"Tracking {seconds['tracking']}, "

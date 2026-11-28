@@ -6,9 +6,7 @@ from pathlib import Path
 
 from matchstats.application.detector import Detector
 from matchstats.application.evaluation import EvaluationRun, evaluate_detector
-from matchstats.application.ground_check import GroundCheck
 from matchstats.application.library import Library, LibraryError
-from matchstats.application.team_classifier import TeamClassifier
 from matchstats.application.team_evaluation import (
     TeamEvaluationRun,
     evaluate_teams,
@@ -18,6 +16,7 @@ from matchstats.application.tiling import TiledDetector
 from matchstats.domain.metrics import median_height
 from matchstats.domain.settings import Settings
 from matchstats.domain.testset import LabeledImage
+from matchstats.infrastructure import team_factory
 from matchstats.infrastructure.evaluation_report import write_report
 from matchstats.infrastructure.image_io import load_image, save_overlay, save_team_overlay
 from matchstats.infrastructure.team_report import write_team_report
@@ -91,18 +90,6 @@ def _collect_library_images(
     return images, image_paths
 
 
-def _build_team_classifier(settings: Settings) -> TeamClassifier:
-    from matchstats.infrastructure.color_team_classifier import ColorTeamClassifier
-
-    return ColorTeamClassifier(settings)
-
-
-def _build_ground_check(settings: Settings) -> GroundCheck:
-    from matchstats.infrastructure.grass_ground_check import GrassGroundCheck
-
-    return GrassGroundCheck(settings)
-
-
 def run_team_evaluation(
     library: Library,
     match_id: str,
@@ -113,9 +100,11 @@ def run_team_evaluation(
 ) -> TeamEvaluationRun:
     """Misst die Teamzuordnung aller Clips einer Halbzeit; schreibt Bericht und Overlay-Bilder."""
     images, image_paths = _collect_library_images(library, match_id, half)
+    classifier, _ = team_factory.build_team_classifier(settings)
+    ground_check, _ = team_factory.build_ground_check(settings)
     run = evaluate_teams(
-        _build_team_classifier(settings),
-        _build_ground_check(settings),
+        classifier,
+        ground_check,
         settings.team_ground_min_share,
         images,
         lambda key: load_image(image_paths[key]),

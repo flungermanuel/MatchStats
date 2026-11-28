@@ -1,6 +1,6 @@
 # 0013: Rasen-Filter je Spur (T5c2b)
 
-Datum: 2026-11-28. Spezifikation v1.6 (T5). Baut auf 0012 (T5c2a, Farbmerkmal K3) auf; Basislinie für die Messung ist jetzt die Version mit Filter. Noch nicht an `matchstats track` angebunden (T5b2).
+Datum: 2026-11-28. Spezifikation v1.6 (T5). Baut auf 0012 (T5c2a, Farbmerkmal K3) auf; Basislinie für die Messung ist jetzt die Version mit Filter. Noch nicht an `matchstats track` angebunden zum Zeitpunkt dieser Messung; seit T5b2 ist die Teamstufe im `track`-Lauf verdrahtet (siehe `docs/architektur.md`, Abschnitt 3).
 
 **Status:** Umgesetzt und gemessen. Die Grenzen unten sind Vorbehalte, keine geprüften Ergebnisse. Berichte: `data\ergebnis\t5c2b_h1\mit\` und `...\ohne\` (nicht im Git).
 
@@ -60,4 +60,4 @@ Laufzeit 8,3 s, mit Cache 0,32 s.
 - **Werte geraten:** `team_ground_min_share` 0,5 und `team_ground_min_rows` 3 sind Startwerte. Sie stammen aus einer Halbzeit und einem Clip.
 - **Ein Spiel, eine Halbzeit:** Die Messung gilt nur für diesen Fall.
 - **Port ändert sich voraussichtlich mit der Kalibrierung:** Sobald der Spielfeldfilter (Woche 2) existiert, ist der Port `GroundCheck` ein Übergang und wird voraussichtlich ersetzt oder ergänzt.
-- **Nicht an `matchstats track` angebunden** (T5b2). Ob die Messung im echten Lauf gleich ausfällt, ist **unklar**.
+- **Nicht an `matchstats track` angebunden** zum Zeitpunkt dieser Messung. Seit T5b2 ist die Teamstufe in `matchstats track` verdrahtet (siehe `docs/architektur.md`, Abschnitt 3); die Messung dieser Notiz gilt weiter für `evaluate-teams`. Ob sie im echten Lauf gleich ausfällt, ist **unklar**.

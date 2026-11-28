@@ -19,6 +19,14 @@ NO_PROFILE = RecordingProfile(angle=None, camera_motion=None, notes="")
 CLASS_BY_X = {10: "team_a", 50: "team_b", 90: "goalkeeper", 130: "team_a"}  # 130 = Fehler
 
 
+def _patch_factory(monkeypatch, name, builder):
+    """Ersetzt eine Fabrikfunktion, auch falls evaluation_job sie direkt importiert."""
+    from matchstats.infrastructure import evaluation_job, team_factory
+
+    monkeypatch.setattr(team_factory, name, builder)
+    monkeypatch.setattr(evaluation_job, name, builder, raising=False)
+
+
 class KeepAllGroundCheck:
     """Die künstlichen Testbilder haben keinen Rasen; die Messtests behalten darum jede Box."""
 
@@ -63,13 +71,11 @@ def library(tmp_path, make_clip, monkeypatch):
     _write_testset(lib, "clip1", [ok, ok])
     _write_testset(lib, "clip2", [ok, [*ok, "referee"], ok])  # nur Bild 2 hat einen Fehler
     _write_testset(lib, "clip3", [ok])
-    monkeypatch.setattr(
-        "matchstats.infrastructure.evaluation_job._build_team_classifier",
-        lambda settings: FakeClassifier(),
+    _patch_factory(
+        monkeypatch, "build_team_classifier", lambda settings: (FakeClassifier(), "fake")
     )
-    monkeypatch.setattr(
-        "matchstats.infrastructure.evaluation_job._build_ground_check",
-        lambda settings: KeepAllGroundCheck(),
+    _patch_factory(
+        monkeypatch, "build_ground_check", lambda settings: (KeepAllGroundCheck(), "keep-all")
     )
     return lib
 
@@ -164,10 +170,27 @@ def test_evaluate_teams_command_accepts_overlays_and_config_options():
 # --- T5c2b: Rasen-Filter ------------------------------------------------------------------
 
 
-def test_team_evaluation_builds_the_grass_ground_check():
-    from matchstats.infrastructure.evaluation_job import _build_ground_check
+def test_team_factory_builds_the_grass_ground_check_with_its_name():
+    from matchstats.infrastructure.team_factory import build_ground_check
 
-    assert type(_build_ground_check(Settings())).__name__ == "GrassGroundCheck"
+    check, name = build_ground_check(Settings())
+
+    assert (type(check).__name__, name) == ("GrassGroundCheck", "grass-hsv")
+
+
+def test_team_factory_builds_the_color_classifier_with_its_name():
+    from matchstats.infrastructure.team_factory import build_team_classifier
+
+    classifier, name = build_team_classifier(Settings())
+
+    assert (type(classifier).__name__, name) == ("ColorTeamClassifier", "color-lab")
+
+
+def test_evaluation_job_has_no_builders_of_its_own():
+    from matchstats.infrastructure import evaluation_job
+
+    assert not hasattr(evaluation_job, "_build_team_classifier")
+    assert not hasattr(evaluation_job, "_build_ground_check")
 
 
 @requires_ffmpeg
@@ -176,8 +199,10 @@ def test_team_evaluation_with_the_real_ground_check_rejects_the_box_off_the_gras
 ):
     from matchstats.infrastructure.grass_ground_check import GrassGroundCheck
 
-    monkeypatch.setattr(
-        "matchstats.infrastructure.evaluation_job._build_ground_check", GrassGroundCheck
+    _patch_factory(
+        monkeypatch,
+        "build_ground_check",
+        lambda settings: (GrassGroundCheck(settings), GrassGroundCheck.NAME),
     )
     # Alle Bilder auf Rasen, nur unter dem Schiedsrichter (Fußstreifen x 120..160, y 64..78) grau.
     for path in library.root.rglob("testset/images/*.png"):

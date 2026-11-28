@@ -1,4 +1,5 @@
-"""Verdrahtet den Track-Lauf: Bibliothek, Lauf, Detektor, Kamera, Stufen, Darstellung, summary."""
+"""Verdrahtet den Track-Lauf: Bibliothek, Lauf, Detektor, Kamera, Stufen, Teams, Darstellung,
+summary."""
 
 import time
 from collections.abc import Mapping
@@ -11,9 +12,11 @@ import numpy as np
 
 from matchstats.application.detector import Detector
 from matchstats.application.library import Library, LibraryError
+from matchstats.application.team_stage import team_stage
 from matchstats.application.tiling import TiledDetector
 from matchstats.application.track_summary import (
     summarize_id_switch_candidates,
+    summarize_teams,
     summarize_tracks,
 )
 from matchstats.application.tracker import ByteTrackLikeTracker
@@ -22,6 +25,7 @@ from matchstats.domain.camera import NO_CAMERA, CameraPath
 from matchstats.domain.detection import Detection
 from matchstats.domain.id_switch import find_id_switch_candidates
 from matchstats.domain.settings import Settings
+from matchstats.infrastructure import team_factory
 from matchstats.infrastructure.config_loader import load_settings
 from matchstats.infrastructure.json_io import write_json_atomic
 from matchstats.infrastructure.opencv_camera import OpenCvCameraMotionEstimator
@@ -31,8 +35,8 @@ from matchstats.infrastructure.video_source import OpenCvFrameSource
 
 VARIANTS = ("whole", "tiles")
 SUMMARY_FILE = "summary.json"
-# 2: Kennzahlen zu ID-Wechsel-Kandidaten ergänzt; 3: Kamerabewegung ergänzt
-SUMMARY_SCHEMA_VERSION = 3
+# 2: Kennzahlen zu ID-Wechsel-Kandidaten ergänzt; 3: Kamerabewegung ergänzt; 4: Teams ergänzt
+SUMMARY_SCHEMA_VERSION = 4
 SWITCH_FILE = "id_switch_candidates.json"
 SWITCH_SCHEMA_VERSION = 1
 # Bibliotheken, deren Version im Ergebnis festgehalten wird (nur wenn installiert).
@@ -93,7 +97,10 @@ def run_track_job(
     render: bool = True,
     overrides: Mapping[str, Any] | None = None,
 ) -> TrackJobResult:
-    """Erkennen (oder wiederverwenden), tracken, darstellen. Ohne run_id: neuer Lauf."""
+    """Erkennen (oder wiederverwenden), tracken, Teams bestimmen, darstellen.
+
+    Ohne run_id: neuer Lauf. Die Teamstufe läuft auch ohne Darstellung.
+    """
     if variant not in VARIANTS:
         raise ValueError(f"Unbekannte Variante {variant!r}, erlaubt: {VARIANTS}")
     clip = library.get_clip(game, clip_id)
@@ -127,6 +134,7 @@ def run_track_job(
         "detection": None,
         "camera": None,
         "tracking": None,
+        "teams": None,
         "render": None,
     }
     start = time.perf_counter()
@@ -167,17 +175,36 @@ def run_track_job(
         },
     )
 
+    classifier, classifier_name = team_factory.build_team_classifier(settings)
+    ground_check, ground_check_name = team_factory.build_ground_check(settings)
+    start = time.perf_counter()
+    teams, teams_reused = team_stage(
+        result,
+        source,
+        classifier,
+        classifier_name,
+        ground_check,
+        ground_check_name,
+        settings,
+        store,
+        versions,
+    )
+    if not teams_reused:
+        seconds["teams"] = time.perf_counter() - start
+
     if render:
         start = time.perf_counter()
-        render_tracks(source, result, run_dir / "render", candidates)
+        render_tracks(source, result, run_dir / "render", candidates, teams)
         seconds["render"] = time.perf_counter() - start
 
     summary = {
         "schema_version": SUMMARY_SCHEMA_VERSION,
         **summarize_tracks(result),
         **summarize_id_switch_candidates(result, candidates),
+        **summarize_teams(teams),
         "stage_seconds": seconds,  # None = Stufe nicht gelaufen (z. B. Erkennung wiederverwendet)
         "detections_reused": reused,
+        "teams_reused": teams_reused,
         "camera_compensation": settings.camera_compensation,
         "camera_null_share": camera_null_share,
     }

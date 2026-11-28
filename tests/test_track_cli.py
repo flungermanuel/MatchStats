@@ -135,11 +135,11 @@ def _summary(library, run_id="run-001"):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_summary_has_schema_version_3_with_camera_fields(library, detector):
+def test_summary_has_schema_version_4_with_camera_fields(library, detector):
     _track(library, "--no-render")
 
     summary = _summary(library)
-    assert summary["schema_version"] == 3
+    assert summary["schema_version"] == 4
     assert "camera_compensation" in summary
     assert "camera_null_share" in summary
 

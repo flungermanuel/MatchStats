@@ -1,6 +1,6 @@
 # 0012: Farbmerkmal K3 für die Teamzuordnung (T5c2a)
 
-Datum: 2026-11-28. Spezifikation v1.6 (T5). Baut auf 0009 (T5a), 0010 (T5b1) und 0011 (T5c1) auf. Noch nicht an `matchstats track` angebunden (T5b2).
+Datum: 2026-11-28. Spezifikation v1.6 (T5). Baut auf 0009 (T5a), 0010 (T5b1) und 0011 (T5c1) auf. Noch nicht an `matchstats track` angebunden zum Zeitpunkt dieser Messung; seit T5b2 ist die Teamstufe im `track`-Lauf verdrahtet (siehe `docs/architektur.md`, Abschnitt 3).
 
 **Status:** Umgesetzt und gemessen, in der Entwicklungsschleife `/entwickeln` committet (Aufruf des Auftraggebers nach Vorlage des Versuchsergebnisses).
 

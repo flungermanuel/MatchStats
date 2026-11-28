@@ -4,6 +4,8 @@ from typing import Any
 
 from matchstats.domain.id_switch import IdSwitchCandidate
 from matchstats.domain.result import RunResult
+from matchstats.domain.teams import TeamsDoc, class_change_share, off_field_count
+from matchstats.domain.testset import CLASSES
 
 
 def summarize_id_switch_candidates(
@@ -44,4 +46,19 @@ def summarize_tracks(result: RunResult) -> dict[str, Any]:
             sum(len(t.points) / fps for t in tracks) / count if count and fps else None
         ),
         "visible_share": seen_points / total_points if total_points else None,
+    }
+
+
+def summarize_teams(teams: TeamsDoc) -> dict[str, Any]:
+    """Spuren je Klasse, ausgeschlossene und unbestimmte (zusammen alle Spuren), Wechselrate.
+
+    `team_null_count` zählt anders als `null_track_count` die ausgeschlossenen Spuren nicht mit.
+    Ohne Spur mit Klasse ist die Wechselrate None.
+    """
+    entries = teams.tracks
+    return {
+        "team_counts": {name: sum(t.label == name for t in entries) for name in CLASSES},
+        "team_off_field_count": off_field_count(entries),
+        "team_null_count": sum(t.label is None and not t.off_field for t in entries),
+        "track_class_change_share": class_change_share(entries),
     }
