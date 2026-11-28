@@ -6,6 +6,7 @@ from pathlib import Path
 
 from matchstats.application.detector import Detector
 from matchstats.application.evaluation import EvaluationRun, evaluate_detector
+from matchstats.application.ground_check import GroundCheck
 from matchstats.application.library import Library, LibraryError
 from matchstats.application.team_classifier import TeamClassifier
 from matchstats.application.team_evaluation import (
@@ -96,6 +97,12 @@ def _build_team_classifier(settings: Settings) -> TeamClassifier:
     return ColorTeamClassifier(settings)
 
 
+def _build_ground_check(settings: Settings) -> GroundCheck:
+    from matchstats.infrastructure.grass_ground_check import GrassGroundCheck
+
+    return GrassGroundCheck(settings)
+
+
 def run_team_evaluation(
     library: Library,
     match_id: str,
@@ -107,7 +114,11 @@ def run_team_evaluation(
     """Misst die Teamzuordnung aller Clips einer Halbzeit; schreibt Bericht und Overlay-Bilder."""
     images, image_paths = _collect_library_images(library, match_id, half)
     run = evaluate_teams(
-        _build_team_classifier(settings), images, lambda key: load_image(image_paths[key])
+        _build_team_classifier(settings),
+        _build_ground_check(settings),
+        settings.team_ground_min_share,
+        images,
+        lambda key: load_image(image_paths[key]),
     )
     by_key = {i.file_name: i for i in images}
     for key in select_overlay_keys(images, run, overlay_count):

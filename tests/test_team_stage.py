@@ -50,6 +50,21 @@ class FakeClassifier:
         return [TeamPrediction(LABEL_BY_WIDTH[b.w], 0.9) for b in boxes]
 
 
+class FakeGroundCheck:
+    """Rasenanteil je Box nach einer Regel; ohne Regel steht jede Box ganz auf Rasen."""
+
+    def __init__(self, share_of=lambda box: 1.0) -> None:
+        self.share_of = share_of
+        self.calls = 0
+        self.boxes: list = []
+
+    def ground_shares(self, images, boxes):
+        self.calls += 1
+        assert len(images) == len(boxes)
+        self.boxes.extend(boxes)
+        return [self.share_of(b) for b in boxes]
+
+
 class MemoryTeamsStore:
     """Speichert wie die Datei: stage_params laufen durch JSON (Tupel werden zu Listen)."""
 
@@ -83,12 +98,24 @@ def make_result(*tracks, settings=None):
     )
 
 
-def run(result, settings=None, store=None, source=None, classifier=None, name="color"):
+def run(
+    result,
+    settings=None,
+    store=None,
+    source=None,
+    classifier=None,
+    name="color",
+    ground=None,
+    ground_name="fake-ground",
+):
     settings = settings or Settings()
     store = store if store is not None else MemoryTeamsStore()
     source = source or FakeSource()
     classifier = classifier or FakeClassifier()
-    doc, reused = team_stage(result, source, classifier, name, settings, store, VERSIONS)
+    ground = ground or FakeGroundCheck()
+    doc, reused = team_stage(
+        result, source, classifier, name, ground, ground_name, settings, store, VERSIONS
+    )
     return doc, reused, source, classifier, store
 
 
@@ -208,14 +235,15 @@ def test_second_run_with_default_settings_reuses_file_and_does_not_read_video():
 
 
 def test_cache_hit_survives_json_roundtrip_of_tuple_settings():
-    params = team_params(Settings(), "color")
+    params = team_params(Settings(), "color", "fake-ground")
     assert json.loads(json.dumps(params)) == params  # Tupel schon als Liste (JSON-fest)
     assert params["classifier"] == "color"
     assert params["team_samples_per_track"] == 8
     assert params["team_min_votes"] == 3
     assert params["team_vote_min_box_height"] == 0.0
     assert params["team_grass_hue_range"] == [35, 85]
-    assert all(key == "classifier" or key.startswith("team_") for key in params)
+    assert params["ground_check"] == "fake-ground"
+    assert all(k in ("classifier", "ground_check") or k.startswith("team_") for k in params)
 
 
 def test_changed_track_recomputes():
@@ -257,6 +285,8 @@ def test_changed_visibility_of_a_point_recomputes():
         {"team_ground_strip_bottom": 1.2},
         {"team_grass_lab_distance": 0.1},
         {"team_min_cluster_distance": 0.2},
+        {"team_ground_min_share": 0.6},
+        {"team_ground_min_rows": 4},
     ],
 )
 def test_changed_team_setting_recomputes(change):
@@ -317,11 +347,11 @@ def test_document_carries_video_identity_versions_params_and_fingerprint():
 
     doc, *_ = run(result)
 
-    assert doc.schema_version == 1
+    assert doc.schema_version == 2
     assert (doc.source, doc.fps, doc.frame_count) == ("clip.mp4", 25.0, 100)
     assert tuple(doc.frame_size) == (64, 36)
     assert doc.versions == VERSIONS
-    assert doc.stage_params == team_params(Settings(), "color")
+    assert doc.stage_params == team_params(Settings(), "color", "fake-ground")
     assert len(doc.tracks_fingerprint) == 64
     assert doc.note
 

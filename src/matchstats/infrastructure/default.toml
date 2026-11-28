@@ -43,7 +43,7 @@ camera_min_quality = 0.5
 # Höchste Zahl verfolgter Merkmalspunkte je Bild.
 camera_max_features = 300
 
-# Teamzuordnung (T5a). Startwerte sind geraten und noch nicht an echten Videos gemessen.
+# Teamzuordnung (T5). Die Werte sind geraten oder nur an einem Spiel ausprobiert.
 # Unterkante des Rumpfs (Trikot) als Anteil der Boxhöhe von oben.
 team_upper_body_fraction = 0.5
 # Kleinere Boxen werden nicht zugeordnet (Ergebnis "unbekannt").
@@ -85,6 +85,12 @@ team_min_votes = 3
 # Trikotpixel); 0 = Filter aus (Standard). Messung auf clip1 mit 48: Wechselrate 45,2 % -> 20,3 %,
 # aber beide Mannschaften fallen zusammen (siehe Entscheidung 0011), daher vorerst aus.
 team_vote_min_box_height = 0.0
+# T5c2b (Rasen-Filter): Anteil grüner Pixel im Fußstreifen (Farbmaske oben), Median je Spur. Spuren
+# unter diesem Wert stimmen nicht in die Teamgruppierung ein und bekommen keine Klasse; 0 = aus.
+# Nicht messbare Spuren bleiben drin. Nur an einem Spiel ausprobiert.
+team_ground_min_share = 0.5
+# Liegen weniger Pixelzeilen des Fußstreifens im Bild, gilt der Anteil als nicht messbar.
+team_ground_min_rows = 3
 
 # Aufnahme-Profil "camera_motion" eines Clips -> Parameter. Nur Daten, keine Logik:
 # neue Profilwerte kommen durch einen weiteren Eintrag dazu. "unbekannt" gilt ohne Profilwert.

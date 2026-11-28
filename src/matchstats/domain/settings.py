@@ -1,6 +1,7 @@
 """Parameter der Verarbeitung (kommen aus der Konfiguration, nie fest im Code)."""
 
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, fields
 
 
 @dataclass(frozen=True)
@@ -35,10 +36,10 @@ class Settings:
     camera_downscale: float = 0.5
     camera_min_quality: float = 0.5
     camera_max_features: int = 300
-    # Teamzuordnung (T5a): Anteil der Boxhöhe von oben (Oberkörper), Mindestgröße einer Box,
+    # Teamzuordnung: Unterkante des Rumpfs (Anteil der Boxhöhe von oben), Mindestgröße einer Box,
     # Rasen-Farbmaske (Farbton 0 bis 179 wie OpenCV, Mindest-Sättigung 0 bis 255), Zahl der
-    # Farbgruppen, Höchstanteil einer Ausreißergruppe (Torwart/Schiedsrichter), Mindestzahl
-    # Nicht-Rasen-Pixel einer Box.
+    # Farbgruppen, Höchstanteil einer Ausreißergruppe (Torwart/Schiedsrichter), Mindestabstand
+    # zweier Farbgruppen (CIE-Lab/100), Mindestzahl Nicht-Rasen-Pixel einer Box.
     team_upper_body_fraction: float = 0.5
     team_min_box_height_px: int = 24
     team_min_box_width_px: int = 8
@@ -63,8 +64,20 @@ class Settings:
     team_min_votes: int = 3
     # T5c1: Nur Boxen ab dieser Höhe (px) stimmen mit; 0 = Filter aus.
     team_vote_min_box_height: float = 0.0
+    # T5c2b (Rasen-Filter): Spuren, deren Median-Rasenanteil im Fußstreifen darunter liegt, stimmen
+    # nicht mit (0 = Filter aus). Mit weniger Pixelzeilen im Bild gilt der Anteil als nicht messbar.
+    team_ground_min_share: float = 0.5
+    team_ground_min_rows: int = 3
 
     def __post_init__(self) -> None:
+        # nan und inf rutschen durch Vergleiche, darum zuerst prüfen.
+        for field in fields(self):
+            if not field.name.startswith("team_"):
+                continue
+            value = getattr(self, field.name)
+            values = value if isinstance(value, (tuple, list)) else (value,)
+            if any(isinstance(v, float) and not math.isfinite(v) for v in values):
+                raise ValueError(f"{field.name} muss eine endliche Zahl sein (nicht nan/inf)")
         if self.detect_every < 1:
             raise ValueError("detect_every muss mindestens 1 sein")
         if self.frames_per_clip < 1:
@@ -129,6 +142,10 @@ class Settings:
             )
         if self.team_grass_lab_distance < 0:
             raise ValueError("team_grass_lab_distance darf nicht negativ sein")
+        if not 0 <= self.team_ground_min_share <= 1:
+            raise ValueError("team_ground_min_share muss zwischen 0 und 1 liegen")
+        if self.team_ground_min_rows < 1:
+            raise ValueError("team_ground_min_rows muss mindestens 1 sein")
         if self.team_min_pixels < 1:
             raise ValueError("team_min_pixels muss mindestens 1 sein")
         if self.team_samples_per_track < 1:

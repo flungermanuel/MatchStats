@@ -19,6 +19,13 @@ NO_PROFILE = RecordingProfile(angle=None, camera_motion=None, notes="")
 CLASS_BY_X = {10: "team_a", 50: "team_b", 90: "goalkeeper", 130: "team_a"}  # 130 = Fehler
 
 
+class KeepAllGroundCheck:
+    """Die künstlichen Testbilder haben keinen Rasen; die Messtests behalten darum jede Box."""
+
+    def ground_shares(self, images, boxes):
+        return [1.0 for _ in boxes]
+
+
 class FakeClassifier:
     """Sagt je nach Box-x voraus; beim Schiedsrichter (x = 130) absichtlich falsch."""
 
@@ -59,6 +66,10 @@ def library(tmp_path, make_clip, monkeypatch):
     monkeypatch.setattr(
         "matchstats.infrastructure.evaluation_job._build_team_classifier",
         lambda settings: FakeClassifier(),
+    )
+    monkeypatch.setattr(
+        "matchstats.infrastructure.evaluation_job._build_ground_check",
+        lambda settings: KeepAllGroundCheck(),
     )
     return lib
 
@@ -148,3 +159,45 @@ def test_evaluate_teams_command_accepts_overlays_and_config_options():
 
     assert (args.game, args.half, args.overlays) == ("g", 2, 3)
     assert str(args.config) == "c.toml"
+
+
+# --- T5c2b: Rasen-Filter ------------------------------------------------------------------
+
+
+def test_team_evaluation_builds_the_grass_ground_check():
+    from matchstats.infrastructure.evaluation_job import _build_ground_check
+
+    assert type(_build_ground_check(Settings())).__name__ == "GrassGroundCheck"
+
+
+@requires_ffmpeg
+def test_team_evaluation_with_the_real_ground_check_rejects_the_box_off_the_grass(
+    library, tmp_path, monkeypatch
+):
+    from matchstats.infrastructure.grass_ground_check import GrassGroundCheck
+
+    monkeypatch.setattr(
+        "matchstats.infrastructure.evaluation_job._build_ground_check", GrassGroundCheck
+    )
+    # Alle Bilder auf Rasen, nur unter dem Schiedsrichter (Fußstreifen x 120..160, y 64..78) grau.
+    for path in library.root.rglob("testset/images/*.png"):
+        image = Image.new("RGB", (320, 180), (60, 160, 60))
+        if path.name == "clip2_f00002.png":
+            image.paste((128, 128, 128), (120, 60, 160, 85))
+        image.save(path)
+    out = tmp_path / "bericht"
+
+    run = run_team_evaluation(library, "spiel-001", 1, out, Settings(), overlay_count=1)
+
+    assert run.rejected_by_class == {"team_a": 0, "team_b": 0, "goalkeeper": 0, "referee": 1}
+    assert run.predictions["clip2/clip2_f00002.png"][3].label is None
+    assert accuracy(run.confusion) == 15 / 16
+    data = json.loads((out / "team_report.json").read_text(encoding="utf-8"))
+    assert data["rejected"]["total"] == 1
+
+    off = Settings(team_ground_min_share=0.0)  # Schwelle kommt aus den Einstellungen
+    unfiltered = run_team_evaluation(
+        library, "spiel-001", 1, tmp_path / "ohne", off, overlay_count=0
+    )
+
+    assert sum(unfiltered.rejected_by_class.values()) == 0

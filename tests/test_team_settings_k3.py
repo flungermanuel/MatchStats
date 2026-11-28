@@ -110,8 +110,10 @@ def test_invalid_k3_setting_in_a_config_file_names_the_parameter(tmp_path, line,
 def test_every_k3_setting_is_part_of_the_cache_key(name, value):
     changed = replace(Settings(), **{name: value + 0.01})
 
-    assert team_params(Settings(), "color-lab")[name] == value
-    assert team_params(changed, "color-lab") != team_params(Settings(), "color-lab")
+    default_params = team_params(Settings(), "color-lab", "grass-hsv")
+
+    assert default_params[name] == value
+    assert team_params(changed, "color-lab", "grass-hsv") != default_params
 
 
 class Source:
@@ -127,6 +129,11 @@ class Source:
         self.reads += 1
         for index in range(0, self.frame_count, every):
             yield index, np.zeros((36, 64, 3), np.uint8)
+
+
+class GroundCheck:
+    def ground_shares(self, images, boxes):
+        return [1.0 for _ in boxes]
 
 
 class Classifier:
@@ -146,7 +153,17 @@ def test_saved_teams_file_with_parameters_from_before_k3_is_recomputed(tmp_path)
     store = FileStageStore(tmp_path)
 
     def run(source):
-        return team_stage(result, source, Classifier(), "color-lab", Settings(), store, {})
+        return team_stage(
+            result,
+            source,
+            Classifier(),
+            "color-lab",
+            GroundCheck(),
+            "grass-hsv",
+            Settings(),
+            store,
+            {},
+        )
 
     current, _ = run(Source())
     old_params = {k: v for k, v in current.stage_params.items() if k not in NEW_DEFAULTS}
@@ -179,6 +196,16 @@ def test_team_stage_cuts_the_crop_with_the_ground_strip_of_the_given_settings(tm
             seen.extend(boxes)
             return super().classify(images, boxes)
 
-    team_stage(result, Source(), Recorder(), "color-lab", settings, FileStageStore(tmp_path), {})
+    team_stage(
+        result,
+        Source(),
+        Recorder(),
+        "color-lab",
+        GroundCheck(),
+        "grass-hsv",
+        settings,
+        FileStageStore(tmp_path),
+        {},
+    )
 
     assert [box.x for box in seen] == [18.0]

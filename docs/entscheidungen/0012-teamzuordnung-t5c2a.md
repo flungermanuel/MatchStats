@@ -4,6 +4,8 @@ Datum: 2026-11-28. Spezifikation v1.6 (T5). Baut auf 0009 (T5a), 0010 (T5b1) und
 
 **Status:** Umgesetzt und gemessen, in der Entwicklungsschleife `/entwickeln` committet (Aufruf des Auftraggebers nach Vorlage des Versuchsergebnisses).
 
+**Neue Basislinie:** Seit T5c2b (Notiz 0013) gilt die Messung mit Rasen-Filter als Vergleichswert. Die Zahlen dieser Notiz sind der Stand **ohne** diesen Filter.
+
 ## Was
 - Das Farbmerkmal je Box wird neu berechnet (Klasse `ColorTeamClassifier`, Name **`color-lab`**, Konstante `NAME`, Teil des Cache-Schlüssels von `teams.json`):
   1. Nur der **zentrale Rumpf** der Box, von `team_torso_top` (0,18) bis `team_upper_body_fraction` (0,5) der Boxhöhe, in der mittleren `team_torso_width` (0,6) der Breite.

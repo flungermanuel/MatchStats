@@ -90,7 +90,8 @@ class FileStageStore:
         write_json_atomic(self._dir / CAMERA_FILE, data)
 
     def load_teams(self) -> TeamsDoc | None:
-        """None, wenn die Datei fehlt oder unvollständig ist; falsche Version -> ValueError."""
+        """None, wenn die Datei fehlt, unvollständig oder Version 1 ist (dann neu berechnen);
+        unbekannte Version -> ValueError."""
         path = self._dir / TEAMS_FILE
         if not path.is_file():
             return None
@@ -99,6 +100,8 @@ class FileStageStore:
         except ValueError:
             return None  # abgeschnitten: neu berechnen
         version = data.get("schema_version") if isinstance(data, dict) else None
+        if version == 1:
+            return None  # alte Datei ohne Rasen-Filter: nicht wiederverwendbar
         if version != TEAMS_SCHEMA_VERSION:
             raise ValueError(
                 f"{TEAMS_FILE}: schema_version {version!r} wird nicht unterstützt, "
@@ -121,6 +124,8 @@ class FileStageStore:
                         uncertainty=t["uncertainty"],
                         samples=t["samples"],
                         votes=t["votes"],
+                        ground_share=t["ground_share"],
+                        off_field=t["off_field"],
                     )
                     for t in data["tracks"]
                 ),

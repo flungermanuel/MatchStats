@@ -45,7 +45,7 @@ from matchstats.domain.team_regions import (
     torso_region,
 )
 from matchstats.domain.teams import TeamPrediction
-from matchstats.infrastructure.color_space import hue_saturation, rgb_to_lab
+from matchstats.infrastructure.color_space import grass_mask, rgb_to_lab
 
 # Technische Konstanten (keine Einstellungen für den Anwender).
 MAX_ITERATIONS = 20
@@ -122,10 +122,9 @@ class ColorTeamClassifier:
         return np.median(rgb_to_lab(green), axis=0)
 
     def _green_mask(self, pixels: np.ndarray) -> np.ndarray:
-        """HSV-Maske: True für Pixel mit Rasen-Farbton und genug Sättigung."""
-        hue, saturation = hue_saturation(pixels)
-        low, high = self._s.team_grass_hue_range
-        return (hue >= low) & (hue <= high) & (saturation >= self._s.team_grass_min_saturation)
+        """HSV-Maske mit den Rasenwerten aus den Einstellungen."""
+        s = self._s
+        return grass_mask(pixels, s.team_grass_hue_range, s.team_grass_min_saturation)
 
     def _cluster(self, features: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Deterministisches k-Means; liefert (Mittelpunkte, Gruppennummer je Merkmal)."""

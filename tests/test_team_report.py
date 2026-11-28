@@ -1,6 +1,7 @@
 """T5a (b): Bericht (JSON, Markdown) und Overlay-Bild der Teamzuordnung."""
 
 import json
+from dataclasses import replace
 
 import numpy as np
 from PIL import Image
@@ -192,3 +193,30 @@ def test_overlay_marks_unknown_prediction_as_error(tmp_path):
 
     r, g, b = (int(v) for v in unknown[40, 10])
     assert r > 200 and g < 100 and b < 100
+
+
+# --- T5c2b: verworfene Boxen -------------------------------------------------------------
+
+REJECTED = {"team_a": 0, "team_b": 0, "goalkeeper": 4, "referee": 13}
+
+
+def _run_with_rejected() -> TeamEvaluationRun:
+    return replace(_typical_run(), rejected_by_class=dict(REJECTED))
+
+
+def test_report_json_states_rejected_boxes_in_total_and_per_class(tmp_path):
+    write_team_report(_run_with_rejected(), tmp_path, Settings())
+
+    data = _read(tmp_path)
+
+    assert data["rejected"] == {"total": 17, "per_class": REJECTED}
+    assert data["schema_version"] == 1
+
+
+def test_report_markdown_has_a_line_with_the_rejected_boxes(tmp_path):
+    write_team_report(_run_with_rejected(), tmp_path, Settings())
+
+    text = (tmp_path / "team_report.md").read_text(encoding="utf-8")
+
+    lines = [line for line in text.splitlines() if "verworfen" in line.lower()]
+    assert any(all(part in line for part in ("17", "referee", "13", "4")) for line in lines)

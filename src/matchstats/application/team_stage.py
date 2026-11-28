@@ -1,18 +1,21 @@
 """Stufe 4: Teamklasse je Spur (teams.json) durch Abstimmung über Stichproben.
 
-Je Spur werden bis zu `team_samples_per_track` gesehene Punkte gewählt. Alle gewählten Boxen eines
-Clips gehen in einem einzigen Aufruf an den Klassifikator (er gruppiert über die ganze Menge). Das
-Video wird einmal gelesen; je Stichprobe wird nur ein Ausschnitt um Box und Fußstreifen
-gehalten. Kennt nur Ports, keine Bibliotheken außer NumPy.
+Je Spur werden bis zu `team_samples_per_track` gesehene Punkte gewählt. Der `GroundCheck` misst je
+Stichprobe den Untergrund; Spuren, deren Median unter `team_ground_min_share` liegt, werden
+ausgeschlossen (sie bleiben in der Liste, ohne Klasse). Alle übrigen Boxen eines Clips gehen in
+einem einzigen Aufruf an den Klassifikator (er gruppiert über die ganze Menge). Das Video wird
+einmal gelesen; je Stichprobe wird nur ein Ausschnitt um Box und Fußstreifen gehalten. Kennt nur
+Ports, keine Bibliotheken außer NumPy.
 """
 
 import math
 from collections.abc import Sequence
-from dataclasses import fields, replace
+from dataclasses import dataclass, fields, replace
 from typing import Any, Protocol
 
 import numpy as np
 
+from matchstats.application.ground_check import GroundCheck
 from matchstats.application.team_classifier import TeamClassifier
 from matchstats.application.tracking_stages import FrameSource, _is_reusable
 from matchstats.domain.detection import Detection
@@ -22,16 +25,21 @@ from matchstats.domain.team_regions import ground_strip
 from matchstats.domain.teams import (
     TeamPrediction,
     TeamsDoc,
+    TrackTeam,
+    is_off_field,
+    off_field_track,
     select_sample_points,
+    track_ground_share,
     tracks_fingerprint,
     vote_track,
 )
-from matchstats.domain.tracking import TrackPoint
+from matchstats.domain.tracking import Track, TrackPoint
 
 NOTE = (
     "team_a/team_b sind willkürliche Namen je Lauf; Torwart/Schiedsrichter sind über Farbe "
     "unzuverlässig (siehe T5c). Abstimmung über höchstens {n} Stichproben je Spur; "
-    "Gruppierung über die Stichproben aller Spuren."
+    "Spuren mit zu wenig Rasen unter den Füßen (off_field) stimmen nicht mit; "
+    "Gruppierung über die Stichproben der übrigen Spuren."
 )
 
 
@@ -43,9 +51,9 @@ class TeamsStore(Protocol):
     def save_teams(self, doc: TeamsDoc) -> None: ...
 
 
-def team_params(settings: Settings, classifier_name: str) -> dict[str, Any]:
+def team_params(settings: Settings, classifier_name: str, ground_check_name: str) -> dict[str, Any]:
     """Alles, was teams.json bestimmt (Cache-Schlüssel), JSON-fest (Tupel als Listen)."""
-    params: dict[str, Any] = {"classifier": classifier_name}
+    params: dict[str, Any] = {"classifier": classifier_name, "ground_check": ground_check_name}
     for field in fields(settings):
         if field.name.startswith("team_"):
             value = getattr(settings, field.name)
@@ -78,13 +86,15 @@ def team_stage(
     source: FrameSource,
     classifier: TeamClassifier,
     classifier_name: str,
+    ground_check: GroundCheck,
+    ground_check_name: str,
     settings: Settings,
     store: TeamsStore,
     versions: dict[str, str],
 ) -> tuple[TeamsDoc, bool]:
     """Teamklasse je Spur. Liefert (Dokument, wiederverwendet?).
 
-    Wiederverwendet wird nur bei gleichen stage_params (inkl. Klassifikatorname), gleichem Video
+    Wiederverwendet wird nur bei gleichen stage_params (inkl. Verfahrensnamen), gleichem Video
     und gleichem Spur-Fingerabdruck; dann wird das Video nicht gelesen.
     """
     if result.source != source.name or result.frame_count != source.frame_count:
@@ -92,7 +102,7 @@ def team_stage(
             f"Spuren gehören zu {result.source!r} ({result.frame_count} Bilder), "
             f"das Video ist {source.name!r} ({source.frame_count} Bilder)"
         )
-    params = team_params(settings, classifier_name)
+    params = team_params(settings, classifier_name, ground_check_name)
     fingerprint = tracks_fingerprint(result.tracks)
     existing = store.load_teams()
     if (
@@ -106,7 +116,8 @@ def team_stage(
         select_sample_points(t, settings.team_samples_per_track, settings.team_vote_min_box_height)
         for t in result.tracks
     ]
-    predictions = _classify_samples(chosen, source, classifier, settings)
+    samples = _read_samples(chosen, source, settings)
+    teams = _judge_tracks(result.tracks, samples, classifier, ground_check, settings)
     doc = TeamsDoc(
         source=source.name,
         fps=source.fps,
@@ -116,44 +127,72 @@ def team_stage(
         tracks_fingerprint=fingerprint,
         versions=versions,
         note=NOTE.format(n=settings.team_samples_per_track),
-        tracks=tuple(
-            vote_track(track.id, predictions[i], settings.team_min_votes)
-            for i, track in enumerate(result.tracks)
-        ),
+        tracks=teams,
     )
     store.save_teams(doc)
     return doc, False
 
 
-def _classify_samples(
-    chosen: Sequence[Sequence[TrackPoint]],
-    source: FrameSource,
-    classifier: TeamClassifier,
-    settings: Settings,
-) -> list[list[TeamPrediction]]:
-    """Ein classify-Aufruf für alle Stichproben; Vorhersagen je Spur in Spurreihenfolge."""
+@dataclass(frozen=True)
+class _Sample:
+    track_index: int
+    image: np.ndarray  # Ausschnitt um Box und Fußstreifen
+    box: Detection  # Box in Ausschnittkoordinaten
+
+
+def _read_samples(
+    chosen: Sequence[Sequence[TrackPoint]], source: FrameSource, settings: Settings
+) -> list[_Sample]:
+    """Liest das Video einmal und schneidet alle Stichproben aus (in Bildreihenfolge)."""
     wanted: dict[int, list[tuple[int, TrackPoint]]] = {}  # Bildindex -> [(Spurnummer, Punkt)]
     for track_index, points in enumerate(chosen):
         for point in points:
             wanted.setdefault(point.frame, []).append((track_index, point))
-    per_track: list[list[TeamPrediction]] = [[] for _ in chosen]
     if not wanted:
-        return per_track
+        return []
 
     step = max(1, math.gcd(*wanted))
     last = max(wanted)
-    owners: list[int] = []
-    images: list[np.ndarray] = []
-    boxes: list[Detection] = []
+    samples: list[_Sample] = []
     for index, image in source.frames(step):
         for track_index, p in wanted.get(index, ()):
-            sample = Detection(p.x, p.y, p.w, p.h, p.score or 0.0)
-            crop, box = crop_box(image, sample, settings)
-            owners.append(track_index)
-            images.append(crop)
-            boxes.append(box)
+            full = Detection(p.x, p.y, p.w, p.h, p.score or 0.0)
+            samples.append(_Sample(track_index, *crop_box(image, full, settings)))
         if index >= last:
             break
-    for owner, prediction in zip(owners, classifier.classify(images, boxes), strict=True):
-        per_track[owner].append(prediction)
-    return per_track
+    return samples
+
+
+def _judge_tracks(
+    tracks: Sequence[Track],
+    samples: Sequence[_Sample],
+    classifier: TeamClassifier,
+    ground_check: GroundCheck,
+    settings: Settings,
+) -> tuple[TrackTeam, ...]:
+    """Erst Untergrund je Spur, dann ein classify-Aufruf für die übrigen, dann Abstimmung.
+
+    Ohne jede Stichprobe wird keiner der Ports aufgerufen.
+    """
+    shares: list[list[float | None]] = [[] for _ in tracks]
+    predictions: list[list[TeamPrediction]] = [[] for _ in tracks]
+    if samples:
+        measured = ground_check.ground_shares([s.image for s in samples], [s.box for s in samples])
+        for sample, share in zip(samples, measured, strict=True):
+            shares[sample.track_index].append(share)
+    ground = [track_ground_share(values) for values in shares]
+    excluded = [is_off_field(share, settings.team_ground_min_share) for share in ground]
+    if samples:
+        kept = [s for s in samples if not excluded[s.track_index]]
+        answers = classifier.classify([s.image for s in kept], [s.box for s in kept])
+        for sample, prediction in zip(kept, answers, strict=True):
+            predictions[sample.track_index].append(prediction)
+
+    entries: list[TrackTeam] = []
+    for i, track in enumerate(tracks):
+        if excluded[i]:
+            entries.append(off_field_track(track.id, ground[i]))
+        else:
+            voted = vote_track(track.id, predictions[i], settings.team_min_votes)
+            entries.append(replace(voted, ground_share=ground[i]))
+    return tuple(entries)

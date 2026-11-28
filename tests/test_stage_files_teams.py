@@ -25,6 +25,7 @@ def _doc() -> TeamsDoc:
                 0.25,
                 4,
                 {"team_a": 3, "team_b": 1, "goalkeeper": 0, "referee": 0, UNKNOWN: 0},
+                ground_share=0.75,
             ),
             TrackTeam(
                 2,
@@ -32,6 +33,15 @@ def _doc() -> TeamsDoc:
                 None,
                 0,
                 {"team_a": 0, "team_b": 0, "goalkeeper": 0, "referee": 0, UNKNOWN: 0},
+            ),
+            TrackTeam(
+                3,
+                None,
+                None,
+                0,
+                {"team_a": 0, "team_b": 0, "goalkeeper": 0, "referee": 0, UNKNOWN: 0},
+                ground_share=0.0,
+                off_field=True,
             ),
         ),
     )
@@ -50,7 +60,7 @@ def _rewrite(path, change):
 
 def test_teams_file_name_and_schema_version():
     assert TEAMS_FILE == "teams.json"
-    assert TEAMS_SCHEMA_VERSION == 1
+    assert TEAMS_SCHEMA_VERSION == 2
 
 
 def test_teams_json_roundtrip_returns_equal_document(tmp_path):
@@ -67,7 +77,7 @@ def test_teams_json_roundtrip_returns_equal_document(tmp_path):
 def test_teams_json_has_required_fields_and_all_five_vote_keys(tmp_path):
     raw = json.loads(_write(tmp_path).read_text(encoding="utf-8"))
 
-    assert raw["schema_version"] == 1
+    assert raw["schema_version"] == 2
     for key in (
         "source",
         "fps",
@@ -81,7 +91,15 @@ def test_teams_json_has_required_fields_and_all_five_vote_keys(tmp_path):
     ):
         assert key in raw
     for entry in raw["tracks"]:
-        assert set(entry) == {"id", "label", "uncertainty", "samples", "votes"}
+        assert set(entry) == {
+            "id",
+            "label",
+            "uncertainty",
+            "samples",
+            "votes",
+            "ground_share",
+            "off_field",
+        }
         assert set(entry["votes"]) == {"team_a", "team_b", "goalkeeper", "referee", "unbekannt"}
 
 
@@ -134,3 +152,46 @@ def test_saving_teams_leaves_no_temporary_file(tmp_path):
     _write(tmp_path)
 
     assert sorted(p.name for p in tmp_path.iterdir()) == ["teams.json"]
+
+
+# --- T5c2b: Version 2 (ground_share, off_field) -----------------------------------------
+
+
+def _as_version_1(raw):
+    raw["schema_version"] = 1
+    for entry in raw["tracks"]:
+        del entry["ground_share"], entry["off_field"]
+
+
+def test_teams_json_keeps_ground_share_null_and_zero_apart(tmp_path):
+    raw = json.loads(_write(tmp_path).read_text(encoding="utf-8"))
+
+    assert [t["ground_share"] for t in raw["tracks"]] == [0.75, None, 0.0]
+    assert [t["off_field"] for t in raw["tracks"]] == [False, False, True]
+    loaded = FileStageStore(tmp_path).load_teams()
+    assert [t.ground_share for t in loaded.tracks] == [0.75, None, 0.0]
+    assert [t.off_field for t in loaded.tracks] == [False, False, True]
+
+
+def test_teams_file_of_version_1_is_not_reusable_and_loads_as_none(tmp_path):
+    path = _write(tmp_path)
+    _rewrite(path, _as_version_1)
+
+    assert FileStageStore(tmp_path).load_teams() is None
+
+
+@pytest.mark.parametrize("version", [0, 3, "2", None])
+def test_teams_file_with_unknown_version_raises_error(tmp_path, version):
+    path = _write(tmp_path)
+    _rewrite(path, lambda raw: raw.update(schema_version=version))
+
+    with pytest.raises(ValueError, match="schema_version"):
+        FileStageStore(tmp_path).load_teams()
+
+
+@pytest.mark.parametrize("field", ["ground_share", "off_field"])
+def test_version_2_track_without_new_field_loads_as_none(tmp_path, field):
+    path = _write(tmp_path)
+    _rewrite(path, lambda raw: raw["tracks"][1].pop(field))
+
+    assert FileStageStore(tmp_path).load_teams() is None

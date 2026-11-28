@@ -43,3 +43,10 @@ def hue_saturation(pixels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     hue = np.where(delta == 0, 0.0, hue * 30.0)
     saturation = np.where(maximum == 0, 0.0, 255.0 * delta / np.where(maximum == 0, 1.0, maximum))
     return hue, saturation
+
+
+def grass_mask(pixels: np.ndarray, hue_range: tuple[int, int], min_saturation: int) -> np.ndarray:
+    """HSV-Maske: True für RGB-Pixel (N, 3) mit Rasen-Farbton und genug Sättigung."""
+    hue, saturation = hue_saturation(pixels)
+    low, high = hue_range
+    return (hue >= low) & (hue <= high) & (saturation >= min_saturation)

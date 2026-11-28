@@ -127,7 +127,7 @@ def test_third_small_color_group_becomes_outlier_class():
     assert {result[0], result[6]} == {"team_a", "team_b"}
 
 
-def test_grass_in_box_margin_does_not_change_result():
+def test_grass_inside_the_torso_does_not_change_result():
     # Rasen liegt IM ausgewerteten Rumpf (Spalten 8 bis 31 von 40) und stellt dort die Mehrheit
     # (16 von 24 Spalten). Rasen nur am seitlichen Boxrand würde seit T5c2a nichts mehr prüfen,
     # weil dieser Rand ohnehin nicht ins Merkmal eingeht.

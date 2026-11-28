@@ -10,6 +10,7 @@ import hashlib
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from statistics import median
 from typing import Any
 
 from matchstats.domain.testset import CLASSES
@@ -18,7 +19,7 @@ from matchstats.domain.tracking import Track, TrackPoint
 UNKNOWN = "unbekannt"
 
 # Wird erhöht, sobald sich das Format von teams.json ändert.
-TEAMS_SCHEMA_VERSION = 1
+TEAMS_SCHEMA_VERSION = 2
 
 Table = dict[str, dict[str, int]]
 
@@ -117,6 +118,8 @@ class TrackTeam:
     uncertainty: float | None  # 1 - Anteil der Siegerklasse an den bekannten Stimmen
     samples: int  # Anzahl klassifizierter Stichproben-Boxen
     votes: dict[str, int]  # Klasse -> Anzahl, plus UNKNOWN
+    ground_share: float | None = None  # Median-Rasenanteil unter den Füßen; None = nicht messbar
+    off_field: bool = False  # vom Rasen-Filter ausgeschlossen (stimmt nicht mit)
 
 
 @dataclass(frozen=True)
@@ -127,7 +130,7 @@ class TeamsDoc:
     fps: float
     frame_count: int
     frame_size: tuple[int, int]  # (Breite, Höhe)
-    stage_params: dict[str, Any]  # Cache-Schlüssel (alle team_* plus Klassifikatorname)
+    stage_params: dict[str, Any]  # Cache-Schlüssel (team_* und die Verfahrensnamen)
     tracks_fingerprint: str  # Fingerabdruck der Spuren, aus denen das Dokument entstand
     versions: dict[str, str]
     note: str
@@ -173,6 +176,23 @@ def vote_track(track_id: int, predictions: Sequence[TeamPrediction], min_votes: 
     return TrackTeam(track_id, label, uncertainty, len(predictions), votes)
 
 
+def track_ground_share(shares: Sequence[float | None]) -> float | None:
+    """Median der messbaren Rasenanteile einer Spur; None, wenn keiner messbar ist."""
+    measured = [share for share in shares if share is not None]
+    return float(median(measured)) if measured else None
+
+
+def is_off_field(share: float | None, min_share: float) -> bool:
+    """Neben dem Rasen nur bei gemessenem Anteil unter der Schwelle (0 = Filter aus)."""
+    return share is not None and share < min_share
+
+
+def off_field_track(track_id: int, share: float) -> TrackTeam:
+    """Eintrag einer ausgeschlossenen Spur: keine Klasse, keine Stimmen."""
+    votes = {name: 0 for name in (*CLASSES, UNKNOWN)}
+    return TrackTeam(track_id, None, None, 0, votes, ground_share=share, off_field=True)
+
+
 def tracks_fingerprint(tracks: Sequence[Track]) -> str:
     """sha256 über id, frame, x, y, w, h und visible aller Punkte (auf 2 Stellen gerundet).
 
@@ -199,6 +219,10 @@ def class_change_share(teams: Sequence[TrackTeam]) -> float | None:
         return None
     changed = sum(1 for t in labelled if any(t.votes[c] > 0 for c in CLASSES if c != t.label))
     return changed / len(labelled)
+
+
+def off_field_count(teams: Sequence[TrackTeam]) -> int:
+    return sum(1 for t in teams if t.off_field)
 
 
 def null_track_count(teams: Sequence[TrackTeam]) -> int:

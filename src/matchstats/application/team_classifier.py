@@ -19,6 +19,6 @@ class TeamClassifier(Protocol):
         im Originalbild vorhanden sind; Box i ist dann in Ausschnittkoordinaten angegeben.
 
         Die Rückgabe hat dieselbe Länge und Reihenfolge wie `boxes`. Nicht bestimmbare Boxen
-        bekommen TeamPrediction(None, None).
+        bekommen TeamPrediction(None, None). Leere Eingabe ergibt eine leere Liste.
         """
         ...

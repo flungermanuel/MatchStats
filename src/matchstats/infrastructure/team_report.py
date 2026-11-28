@@ -61,6 +61,10 @@ def write_team_report(run: TeamEvaluationRun, out_dir: Path, settings: Settings)
         "clip_groups": run.clip_groups,
         "accuracy": acc,
         "unknown": unknown_count(run.confusion),
+        "rejected": {
+            "total": sum(run.rejected_by_class.values()),
+            "per_class": run.rejected_by_class,
+        },
         "confusion": tables,
     }
     (out_dir / "team_report.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -73,6 +77,10 @@ def write_team_report(run: TeamEvaluationRun, out_dir: Path, settings: Settings)
         "",
         f"Trefferquote gesamt: {_pct(acc['total'])}, nah: {_pct(acc['near'])}, "
         f"fern: {_pct(acc['far'])}; unbekannt: {payload['unknown']} Boxen (zählt als falsch).",
+        "",
+        f"Vom Rasen-Filter verworfen: {payload['rejected']['total']} Boxen (in unbekannt "
+        "enthalten); je wahrer Klasse: "
+        + ", ".join(f"{c} {n}" for c, n in run.rejected_by_class.items()),
         "",
         "Trefferquote je Klasse: "
         + ", ".join(f"{c} {_pct(v)}" for c, v in acc["per_class"].items()),

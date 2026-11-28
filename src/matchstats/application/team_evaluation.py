@@ -3,6 +3,9 @@
 Jeder Clip wird in einem eigenen Aufruf klassifiziert, weil "team_a" je Clip eine andere Farbe
 bedeuten kann. Je Clip wird die bessere A/B-Zuordnung gewählt (Identität oder Tausch); danach
 werden die Vorhersagen zurückgetauscht und zu einer Gesamttabelle zusammengezählt.
+
+Der Rasen-Filter gilt hier je Box (nicht je Spur): Verworfene Boxen gehen nicht an den
+Klassifikator und zählen als unbekannt, also als falsch.
 """
 
 from collections.abc import Callable
@@ -11,6 +14,7 @@ from statistics import median
 
 import numpy as np
 
+from matchstats.application.ground_check import GroundCheck
 from matchstats.application.team_classifier import TeamClassifier
 from matchstats.domain.teams import (
     Table,
@@ -18,8 +22,9 @@ from matchstats.domain.teams import (
     best_team_mapping,
     confusion_near_far,
     confusion_table,
+    is_off_field,
 )
-from matchstats.domain.testset import LabeledImage
+from matchstats.domain.testset import CLASSES, LabeledImage
 
 
 @dataclass(frozen=True)
@@ -33,6 +38,8 @@ class TeamEvaluationRun:
     clip_mappings: dict[str, dict[str, str]]  # Clip -> (vorhergesagt -> gezählt als)
     predictions: dict[str, list[TeamPrediction]]  # je Bildschlüssel, in Reihenfolge der Boxen
     clip_groups: dict[str, list[int]] = field(default_factory=dict)  # Clip -> Gruppengrößen
+    # Vom Rasen-Filter verworfene Boxen je wahrer Klasse.
+    rejected_by_class: dict[str, int] = field(default_factory=lambda: dict.fromkeys(CLASSES, 0))
 
 
 def _clip_of(key: str) -> str:
@@ -48,10 +55,15 @@ def _group_by_clip(images: list[LabeledImage]) -> dict[str, list[LabeledImage]]:
 
 def _classify_clip(
     classifier: TeamClassifier,
+    ground_check: GroundCheck,
+    min_ground_share: float,
     clip_images: list[LabeledImage],
     load_image: Callable[[str], np.ndarray],
-) -> tuple[dict[str, str], dict[str, list[TeamPrediction]]]:
-    """Ein Aufruf für alle Boxen des Clips; liefert Zuordnung und zurückgetauschte Vorhersagen."""
+) -> tuple[dict[str, str], dict[str, list[TeamPrediction]], list[str]]:
+    """Ein Aufruf für alle behaltenen Boxen des Clips.
+
+    Liefert Zuordnung, zurückgetauschte Vorhersagen und die wahren Klassen der verworfenen Boxen.
+    """
     pixels, boxes, truth = [], [], []
     for image in clip_images:
         if not image.boxes:
@@ -61,7 +73,13 @@ def _classify_clip(
             pixels.append(array)
             boxes.append(box)
             truth.append(box.label)
-    raw = classifier.classify(pixels, boxes) if boxes else []
+    shares = ground_check.ground_shares(pixels, boxes)
+    off = [is_off_field(share, min_ground_share) for share in shares]
+    kept = [i for i, rejected in zip(range(len(boxes)), off, strict=True) if not rejected]
+    answers = classifier.classify([pixels[i] for i in kept], [boxes[i] for i in kept])
+    raw = [TeamPrediction(None, None)] * len(boxes)
+    for i, prediction in zip(kept, answers, strict=True):
+        raw[i] = prediction
     mapping = best_team_mapping(confusion_table(truth, [p.label for p in raw]))
 
     predictions: dict[str, list[TeamPrediction]] = {}
@@ -73,11 +91,14 @@ def _classify_clip(
             position += 1
             mapped.append(p if p.label is None else TeamPrediction(mapping[p.label], p.confidence))
         predictions[image.file_name] = mapped
-    return mapping, predictions
+    rejected_truth = [label for label, rejected in zip(truth, off, strict=True) if rejected]
+    return mapping, predictions, rejected_truth
 
 
 def evaluate_teams(
     classifier: TeamClassifier,
+    ground_check: GroundCheck,
+    min_ground_share: float,
     images: list[LabeledImage],
     load_image: Callable[[str], np.ndarray],
 ) -> TeamEvaluationRun:
@@ -86,9 +107,14 @@ def evaluate_teams(
     predictions: dict[str, list[TeamPrediction]] = {}
     clip_groups: dict[str, list[int]] = {}
     group_sizes = getattr(classifier, "last_group_sizes", None)  # nur der Farbklassifikator
+    rejected = dict.fromkeys(CLASSES, 0)
     for clip, clip_images in _group_by_clip(images).items():
-        clip_mappings[clip], clip_predictions = _classify_clip(classifier, clip_images, load_image)
+        clip_mappings[clip], clip_predictions, rejected_truth = _classify_clip(
+            classifier, ground_check, min_ground_share, clip_images, load_image
+        )
         predictions.update(clip_predictions)
+        for label in rejected_truth:
+            rejected[label] += 1
         clip_groups[clip] = list(group_sizes()) if callable(group_sizes) else []
 
     heights = [b.h for image in images for b in image.boxes]
@@ -107,6 +133,7 @@ def evaluate_teams(
         clip_mappings=clip_mappings,
         predictions=predictions,
         clip_groups=clip_groups,
+        rejected_by_class=rejected,
     )
 
 
