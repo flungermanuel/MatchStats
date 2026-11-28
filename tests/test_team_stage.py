@@ -250,6 +250,13 @@ def test_changed_visibility_of_a_point_recomputes():
         {"team_upper_body_fraction": 0.4},
         {"team_cluster_count": 3},
         {"team_grass_hue_range": (30, 80)},
+        {"team_torso_top": 0.2},
+        {"team_torso_width": 0.7},
+        {"team_ground_strip_side": 0.4},
+        {"team_ground_strip_top": 0.85},
+        {"team_ground_strip_bottom": 1.2},
+        {"team_grass_lab_distance": 0.1},
+        {"team_min_cluster_distance": 0.2},
     ],
 )
 def test_changed_team_setting_recomputes(change):

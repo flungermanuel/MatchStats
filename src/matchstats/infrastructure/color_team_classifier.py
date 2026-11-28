@@ -1,11 +1,17 @@
 """Teamzuordnung nach Trikotfarbe (reines NumPy, deterministisch, kein scikit-learn).
 
-Ablauf: Je Box den Oberkörper ausschneiden, Rasenpixel per HSV-Farbmaske entfernen und die
-Medianfarbe (RGB, 0 bis 1) der übrigen Pixel als Merkmal nehmen. Über alle gültigen Boxen werden die
-Merkmale mit einem kleinen k-Means (Startpunkte nach "weitester Abstand", keine Zufallszahlen)
-gruppiert. Neue Gruppen entstehen nur, wenn ihr Startpunkt mindestens
-`team_min_cluster_distance` von den vorhandenen entfernt liegt; so wird eine einzige Trikotfarbe
-nicht in zwei "Teams" zerlegt.
+Merkmal je Box:
+1. Rumpf ausschneiden (mittlerer Teil der Breite, unter dem Kopf bis zur Boxmitte).
+2. Rasenpixel entfernen. Grundregel ist eine HSV-Farbmaske. Liegen im Fußstreifen (neben und unter
+   den Füßen) mindestens `team_min_pixels` grüne Pixel, gilt deren Median als Rasenfarbe der Box;
+   dann ist im Rumpf Rasen, was in Lab näher als `team_grass_lab_distance` daran liegt, und diese
+   Maske ERSETZT die HSV-Maske (Abstand 0 schaltet das ab).
+3. Merkmal = Median der übrigen Pixel in CIE-Lab, geteilt durch 100.
+
+Über alle gültigen Boxen werden die Merkmale mit einem kleinen k-Means (Startpunkte nach
+"weitester Abstand", keine Zufallszahlen) gruppiert. Neue Gruppen entstehen nur, wenn ihr
+Startpunkt mindestens `team_min_cluster_distance` von den vorhandenen entfernt liegt; so wird eine
+einzige Trikotfarbe nicht in zwei "Teams" zerlegt.
 
 Zuordnung der Gruppen:
 - Die zwei größten Gruppen sind immer team_a (größere) und team_b, auch wenn eine davon klein ist.
@@ -32,31 +38,33 @@ import numpy as np
 
 from matchstats.domain.detection import HasBox
 from matchstats.domain.settings import Settings
+from matchstats.domain.team_regions import (
+    Region,
+    ground_strip,
+    pixel_bounds,
+    torso_region,
+)
 from matchstats.domain.teams import TeamPrediction
+from matchstats.infrastructure.color_space import hue_saturation, rgb_to_lab
 
 # Technische Konstanten (keine Einstellungen für den Anwender).
 MAX_ITERATIONS = 20
 _UNKNOWN = TeamPrediction(label=None, confidence=None)
 
 
-def _hue_saturation(pixels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Farbton (0 bis 179, wie OpenCV) und Sättigung (0 bis 255) für RGB-Pixel (N, 3)."""
-    rgb = pixels.astype(np.float64)
-    maximum = rgb.max(axis=1)
-    delta = maximum - rgb.min(axis=1)
-    safe_delta = np.where(delta == 0, 1.0, delta)
-    r, g, b = rgb[:, 0], rgb[:, 1], rgb[:, 2]
-    hue = np.where(
-        maximum == r,
-        ((g - b) / safe_delta) % 6,
-        np.where(maximum == g, (b - r) / safe_delta + 2, (r - g) / safe_delta + 4),
-    )
-    hue = np.where(delta == 0, 0.0, hue * 30.0)
-    saturation = np.where(maximum == 0, 0.0, 255.0 * delta / np.where(maximum == 0, 1.0, maximum))
-    return hue, saturation
+def _region_pixels(image: np.ndarray, region: Region) -> np.ndarray:
+    """Pixel (N, 3) des Bereichs, soweit er im Bild liegt (sonst leer)."""
+    height, width = image.shape[:2]
+    bounds = pixel_bounds(region, width, height)
+    if bounds is None:
+        return image[:0, :0].reshape(-1, 3)
+    x0, y0, x1, y1 = bounds
+    return image[y0:y1, x0:x1].reshape(-1, 3)
 
 
 class ColorTeamClassifier:
+    NAME = "color-lab"  # Teil des Cache-Schlüssels von teams.json
+
     def __init__(self, settings: Settings) -> None:
         self._s = settings
         self._group_sizes: list[int] = []
@@ -86,24 +94,38 @@ class ColorTeamClassifier:
         return result
 
     def _feature(self, image: np.ndarray, box: HasBox) -> np.ndarray | None:
-        """Medianfarbe der Nicht-Rasen-Pixel im Oberkörper; None, wenn nicht bestimmbar."""
+        """Median-Lab/100 der Nicht-Rasen-Pixel im Rumpf; None, wenn nicht bestimmbar."""
         s = self._s
         if box.h < s.team_min_box_height_px or box.w < s.team_min_box_width_px:
             return None
-        height, width = image.shape[:2]
-        x0, x1 = max(0, round(box.x)), min(width, round(box.x + box.w))
-        y0 = max(0, round(box.y))
-        y1 = min(height, round(box.y + box.h * s.team_upper_body_fraction))
-        if x1 <= x0 or y1 <= y0:
-            return None
-        pixels = image[y0:y1, x0:x1].reshape(-1, 3)
-        hue, saturation = _hue_saturation(pixels)
-        low, high = s.team_grass_hue_range
-        grass = (hue >= low) & (hue <= high) & (saturation >= s.team_grass_min_saturation)
-        kept = pixels[~grass]
+        pixels = _region_pixels(image, torso_region(box, s))
+        lab = rgb_to_lab(pixels)
+        turf = self._turf_color(image, box)
+        if turf is None:
+            grass = self._green_mask(pixels)
+        else:
+            grass = np.linalg.norm(lab - turf, axis=1) < s.team_grass_lab_distance
+        kept = lab[~grass]
         if len(kept) < s.team_min_pixels:
             return None
-        return np.median(kept.astype(np.float64), axis=0) / 255.0
+        return np.median(kept, axis=0)
+
+    def _turf_color(self, image: np.ndarray, box: HasBox) -> np.ndarray | None:
+        """Rasenfarbe (Lab/100) aus dem Fußstreifen; None bei Abstand 0 oder zu wenig Grün."""
+        s = self._s
+        if s.team_grass_lab_distance <= 0:
+            return None
+        pixels = _region_pixels(image, ground_strip(box, s))
+        green = pixels[self._green_mask(pixels)]
+        if len(green) < s.team_min_pixels:
+            return None
+        return np.median(rgb_to_lab(green), axis=0)
+
+    def _green_mask(self, pixels: np.ndarray) -> np.ndarray:
+        """HSV-Maske: True für Pixel mit Rasen-Farbton und genug Sättigung."""
+        hue, saturation = hue_saturation(pixels)
+        low, high = self._s.team_grass_hue_range
+        return (hue >= low) & (hue <= high) & (saturation >= self._s.team_grass_min_saturation)
 
     def _cluster(self, features: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Deterministisches k-Means; liefert (Mittelpunkte, Gruppennummer je Merkmal)."""

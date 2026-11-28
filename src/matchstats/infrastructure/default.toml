@@ -44,7 +44,7 @@ camera_min_quality = 0.5
 camera_max_features = 300
 
 # Teamzuordnung (T5a). Startwerte sind geraten und noch nicht an echten Videos gemessen.
-# Anteil der Boxhöhe von oben, der als Oberkörper (Trikot) ausgewertet wird.
+# Unterkante des Rumpfs (Trikot) als Anteil der Boxhöhe von oben.
 team_upper_body_fraction = 0.5
 # Kleinere Boxen werden nicht zugeordnet (Ergebnis "unbekannt").
 team_min_box_height_px = 24
@@ -58,10 +58,25 @@ team_cluster_count = 4
 # nächsten Gruppenmittelpunkt zugeschlagen; nur Gruppen bis zu diesem Anteil sind Ausreißer
 # (Schiedsrichter/Torwart).
 team_outlier_max_share = 0.15
-# Mindest-Farbabstand (RGB, 0 bis 1 je Kanal) für eine neue Farbgruppe; geraten, an echten Daten messen.
-team_min_cluster_distance = 0.2
-# Mindestzahl Nicht-Rasen-Pixel im Oberkörper, sonst "unbekannt".
+# Mindest-Farbabstand (CIE-Lab geteilt durch 100) für eine neue Farbgruppe. Nur an einer Halbzeit
+# eines Spiels ausprobiert.
+team_min_cluster_distance = 0.15
+# Mindestzahl Nicht-Rasen-Pixel im Rumpf, sonst "unbekannt"; so viele grüne Pixel braucht auch der
+# Fußstreifen, damit seine Farbe als Rasenfarbe gilt.
 team_min_pixels = 30
+# T5c2a: Die folgenden Werte sind nur an einer Halbzeit eines Spiels ausprobiert.
+# Oberkante des Rumpfs (Anteil der Boxhöhe, blendet den Kopf aus) und genutzter mittlerer Anteil
+# der Boxbreite (blendet seitlichen Hintergrund aus).
+team_torso_top = 0.18
+team_torso_width = 0.6
+# Fußstreifen (Untergrund bei den Füßen): seitlich so viele Boxbreiten über die Box hinaus,
+# von/bis als Anteil der Boxhöhe (1.0 = Unterkante der Box).
+team_ground_strip_side = 0.5
+team_ground_strip_top = 0.9
+team_ground_strip_bottom = 1.15
+# Rumpfpixel, die näher als dieser Abstand (CIE-Lab/100) an der Rasenfarbe des Fußstreifens liegen,
+# zählen als Rasen (ersetzt dann die Farbmaske oben); 0 = aus.
+team_grass_lab_distance = 0.12
 # Teams je Spur (T5b1): höchstens so viele gesehene Punkte je Spur werden klassifiziert, und eine
 # Spur bekommt nur eine Klasse, wenn mindestens so viele bekannte Stimmen vorliegen (sonst null).
 team_samples_per_track = 8

@@ -46,8 +46,18 @@ class Settings:
     team_grass_min_saturation: int = 40
     team_cluster_count: int = 4
     team_outlier_max_share: float = 0.15
-    team_min_cluster_distance: float = 0.2
+    team_min_cluster_distance: float = 0.15
     team_min_pixels: int = 30
+    # T5c2a (Farben in CIE-Lab/100): Der Rumpf beginnt bei team_torso_top (Anteil der Boxhöhe) und
+    # nutzt die mittleren team_torso_width der Breite. Fußstreifen: seitlich so viele Boxbreiten
+    # über die Box hinaus, von/bis als Anteil der Boxhöhe. Rumpfpixel näher als
+    # team_grass_lab_distance an der Rasenfarbe des Streifens gelten als Rasen (0 = aus).
+    team_torso_top: float = 0.18
+    team_torso_width: float = 0.6
+    team_ground_strip_side: float = 0.5
+    team_ground_strip_top: float = 0.9
+    team_ground_strip_bottom: float = 1.15
+    team_grass_lab_distance: float = 0.12
     # Teams je Spur (T5b1): Stichproben je Spur und Mindestzahl bekannter Stimmen.
     team_samples_per_track: int = 8
     team_min_votes: int = 3
@@ -105,6 +115,20 @@ class Settings:
             raise ValueError("team_outlier_max_share muss in (0, 0.5) liegen")
         if self.team_min_cluster_distance <= 0:
             raise ValueError("team_min_cluster_distance muss größer als 0 sein")
+        if not 0 <= self.team_torso_top < self.team_upper_body_fraction:
+            raise ValueError(
+                "team_torso_top muss >= 0 und kleiner als team_upper_body_fraction sein"
+            )
+        if not 0 < self.team_torso_width <= 1:
+            raise ValueError("team_torso_width muss in (0, 1] liegen")
+        if self.team_ground_strip_side < 0:
+            raise ValueError("team_ground_strip_side darf nicht negativ sein")
+        if not 0 <= self.team_ground_strip_top < self.team_ground_strip_bottom:
+            raise ValueError(
+                "team_ground_strip_top muss >= 0 und kleiner als team_ground_strip_bottom sein"
+            )
+        if self.team_grass_lab_distance < 0:
+            raise ValueError("team_grass_lab_distance darf nicht negativ sein")
         if self.team_min_pixels < 1:
             raise ValueError("team_min_pixels muss mindestens 1 sein")
         if self.team_samples_per_track < 1:

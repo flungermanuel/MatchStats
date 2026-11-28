@@ -2,8 +2,8 @@
 
 Je Spur werden bis zu `team_samples_per_track` gesehene Punkte gewählt. Alle gewählten Boxen eines
 Clips gehen in einem einzigen Aufruf an den Klassifikator (er gruppiert über die ganze Menge). Das
-Video wird einmal gelesen; je Stichprobe wird nur ein Ausschnitt um die Box gehalten. Kennt nur
-Ports, keine Bibliotheken außer NumPy.
+Video wird einmal gelesen; je Stichprobe wird nur ein Ausschnitt um Box und Fußstreifen
+gehalten. Kennt nur Ports, keine Bibliotheken außer NumPy.
 """
 
 import math
@@ -18,6 +18,7 @@ from matchstats.application.tracking_stages import FrameSource, _is_reusable
 from matchstats.domain.detection import Detection
 from matchstats.domain.result import RunResult
 from matchstats.domain.settings import Settings
+from matchstats.domain.team_regions import ground_strip
 from matchstats.domain.teams import (
     TeamPrediction,
     TeamsDoc,
@@ -52,20 +53,22 @@ def team_params(settings: Settings, classifier_name: str) -> dict[str, Any]:
     return params
 
 
-def crop_box(image: np.ndarray, box: Detection) -> tuple[np.ndarray, Detection]:
-    """Ausschnitt um die ganze Box (auf die Bildgrenzen gekürzt) und die verschobene Box.
+def crop_box(image: np.ndarray, box: Detection, settings: Settings) -> tuple[np.ndarray, Detection]:
+    """Ausschnitt um Box und Fußstreifen (auf die Bildgrenzen gekürzt) und die verschobene Box.
 
+    Je Seite bleibt ein Pixel Reserve für das Runden.
     Der Ursprung ist ganzzahlig und gerade: Verschieben um eine gerade Zahl ändert weder das
     Runden auf ganze Pixel noch dessen Gleichstandsregel, also sind die Vorhersagen des
     Klassifikators auf dem Ausschnitt identisch zu denen auf dem Ganzbild.
     """
     height, width = image.shape[:2]
-    x0 = max(0, math.floor(box.x))
-    y0 = max(0, math.floor(box.y))
+    strip_x0, strip_y0, strip_x1, strip_y1 = ground_strip(box, settings)
+    x0 = max(0, math.floor(min(box.x, strip_x0)) - 1)
+    y0 = max(0, math.floor(min(box.y, strip_y0)) - 1)
     x0 -= x0 % 2
     y0 -= y0 % 2
-    x1 = min(width, max(x0, math.ceil(box.x + box.w)))
-    y1 = min(height, max(y0, math.ceil(box.y + box.h)))
+    x1 = max(x0, min(width, math.ceil(max(box.x + box.w, strip_x1)) + 1))
+    y1 = max(y0, min(height, math.ceil(max(box.y + box.h, strip_y1)) + 1))
     # Kopie statt View: Eine View hielte das ganze Videobild im Speicher.
     return image[y0:y1, x0:x1].copy(), replace(box, x=box.x - x0, y=box.y - y0)
 
@@ -103,7 +106,7 @@ def team_stage(
         select_sample_points(t, settings.team_samples_per_track, settings.team_vote_min_box_height)
         for t in result.tracks
     ]
-    predictions = _classify_samples(chosen, source, classifier)
+    predictions = _classify_samples(chosen, source, classifier, settings)
     doc = TeamsDoc(
         source=source.name,
         fps=source.fps,
@@ -123,7 +126,10 @@ def team_stage(
 
 
 def _classify_samples(
-    chosen: Sequence[Sequence[TrackPoint]], source: FrameSource, classifier: TeamClassifier
+    chosen: Sequence[Sequence[TrackPoint]],
+    source: FrameSource,
+    classifier: TeamClassifier,
+    settings: Settings,
 ) -> list[list[TeamPrediction]]:
     """Ein classify-Aufruf für alle Stichproben; Vorhersagen je Spur in Spurreihenfolge."""
     wanted: dict[int, list[tuple[int, TrackPoint]]] = {}  # Bildindex -> [(Spurnummer, Punkt)]
@@ -141,7 +147,8 @@ def _classify_samples(
     boxes: list[Detection] = []
     for index, image in source.frames(step):
         for track_index, p in wanted.get(index, ()):
-            crop, box = crop_box(image, Detection(p.x, p.y, p.w, p.h, p.score or 0.0))
+            sample = Detection(p.x, p.y, p.w, p.h, p.score or 0.0)
+            crop, box = crop_box(image, sample, settings)
             owners.append(track_index)
             images.append(crop)
             boxes.append(box)

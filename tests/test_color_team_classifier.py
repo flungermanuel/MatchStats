@@ -37,7 +37,7 @@ def make_settings(**overrides) -> Settings:
     return Settings(**values)
 
 
-def make_scene(colors, grass_margin=0, seed=0, per_row=6):
+def make_scene(colors, grass_columns=None, seed=0, per_row=6):
     """Rasenbild mit einem Spieler je Farbe (Oberkörper Trikot, unten dunkel), leichtes Rauschen."""
     rng = np.random.default_rng(seed)
     rows = (len(colors) + per_row - 1) // per_row
@@ -50,9 +50,9 @@ def make_scene(colors, grass_margin=0, seed=0, per_row=6):
         patch = np.empty((BOX_H, BOX_W, 3), np.uint8)
         patch[: BOX_H // 2] = color
         patch[BOX_H // 2 :] = SHORTS
-        if grass_margin:
-            patch[:, :grass_margin] = GRASS
-            patch[:, BOX_W - grass_margin :] = GRASS
+        if grass_columns:
+            first, end = grass_columns
+            patch[: BOX_H // 2, first:end] = GRASS
         noise = rng.integers(-3, 4, patch.shape)
         image[y : y + BOX_H, x : x + BOX_W] = np.clip(patch.astype(int) + noise, 0, 255)
         boxes.append(Detection(x, y, BOX_W, BOX_H, 1.0))
@@ -128,10 +128,16 @@ def test_third_small_color_group_becomes_outlier_class():
 
 
 def test_grass_in_box_margin_does_not_change_result():
+    # Rasen liegt IM ausgewerteten Rumpf (Spalten 8 bis 31 von 40) und stellt dort die Mehrheit
+    # (16 von 24 Spalten). Rasen nur am seitlichen Boxrand würde seit T5c2a nichts mehr prüfen,
+    # weil dieser Rand ohnehin nicht ins Merkmal eingeht.
     clean_image, boxes = make_scene(TWO_TEAMS + [YELLOW])
-    grassy_image, _ = make_scene(TWO_TEAMS + [YELLOW], grass_margin=10)
+    grassy_image, _ = make_scene(TWO_TEAMS + [YELLOW], grass_columns=(8, 24))
 
-    assert labels(classify(grassy_image, boxes)) == labels(classify(clean_image, boxes))
+    result = labels(classify(grassy_image, boxes))
+
+    assert result == labels(classify(clean_image, boxes))
+    assert result[0] != result[6]  # nicht trivial gleich
 
 
 def test_empty_box_gives_unknown():
@@ -195,6 +201,10 @@ def test_too_few_non_grass_pixels_gives_unknown():
     boxes = [Detection(10, 20, BOX_W, BOX_H, 1.0)]
 
     assert classify(image, boxes, team_min_pixels=500)[0].label is None
+    # Gegenprobe: Genau die 2 x 32 Trikotpixel im Rumpf (Höhe 0,18 bis 0,5) zählen. Der Rumpf hat
+    # 24 x 32 = 768 Pixel; ohne Rasenfilter wäre die Box also bei 500 nicht "zu wenig".
+    assert classify(image, boxes, team_min_pixels=64)[0].label is not None
+    assert classify(image, boxes, team_min_pixels=65)[0].label is None
 
 
 def test_single_jersey_color_does_not_invent_second_team():

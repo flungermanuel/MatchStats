@@ -15,6 +15,9 @@ class TeamClassifier(Protocol):
     ) -> list[TeamPrediction]:
         """Teamklasse je Box. Box i liegt in Bild i (RGB); dasselbe Bild darf mehrfach vorkommen.
 
+        Bild i darf ein Ausschnitt sein, der die Box und ihren Fußstreifen enthält, soweit beide
+        im Originalbild vorhanden sind; Box i ist dann in Ausschnittkoordinaten angegeben.
+
         Die Rückgabe hat dieselbe Länge und Reihenfolge wie `boxes`. Nicht bestimmbare Boxen
         bekommen TeamPrediction(None, None).
         """
