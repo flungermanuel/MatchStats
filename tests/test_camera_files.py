@@ -3,8 +3,8 @@
 import json
 
 import pytest
-from matchstats.domain.camera import CAMERA_SCHEMA_VERSION, CameraDoc, CameraMotion
 
+from matchstats.domain.camera import CAMERA_SCHEMA_VERSION, CameraDoc, CameraMotion
 from matchstats.infrastructure.stage_files import FileStageStore
 
 

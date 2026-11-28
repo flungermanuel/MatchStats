@@ -5,12 +5,12 @@ import json
 from dataclasses import asdict
 
 import pytest
-from matchstats.application.library import LibraryError
-from matchstats.domain.library import SCHEMA_VERSION, Match, RecordingProfile
-from matchstats.infrastructure.file_library import FileLibrary
 
 from conftest import requires_ffmpeg
+from matchstats.application.library import LibraryError
+from matchstats.domain.library import SCHEMA_VERSION, Match, RecordingProfile
 from matchstats.infrastructure.config_loader import load_settings
+from matchstats.infrastructure.file_library import FileLibrary
 
 NO_PROFILE = RecordingProfile(angle=None, camera_motion=None, notes="")
 STAND = RecordingProfile(angle="tribuene_hoch", camera_motion="fest", notes="Stativ")

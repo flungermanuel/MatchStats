@@ -1,6 +1,7 @@
 """T3b: Datentypen der Bibliothek (Spiel, Clip, Profil, Lauf) prüfen ihre Werte."""
 
 import pytest
+
 from matchstats.domain.library import (
     SCHEMA_VERSION,
     Clip,

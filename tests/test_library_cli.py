@@ -3,12 +3,12 @@
 import json
 
 import pytest
-from matchstats.domain.library import Match, RecordingProfile
-from matchstats.infrastructure.file_library import FileLibrary
 from PIL import Image
 
 from conftest import requires_ffmpeg
 from matchstats.cli import main
+from matchstats.domain.library import Match, RecordingProfile
+from matchstats.infrastructure.file_library import FileLibrary
 
 NO_PROFILE = RecordingProfile(angle=None, camera_motion=None, notes="")
 

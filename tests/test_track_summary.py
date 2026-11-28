@@ -1,10 +1,10 @@
 """T4: Kennzahlen zu den Spuren (summarize_tracks), für Bericht und summary.json."""
 
 import pytest
-from matchstats.application.track_summary import summarize_tracks
-from matchstats.domain.tracking import Track, TrackPoint
 
+from matchstats.application.track_summary import summarize_tracks
 from matchstats.domain.result import RunResult
+from matchstats.domain.tracking import Track, TrackPoint
 
 
 def _track(track_id: int, length: int, visible_every: int = 5) -> Track:

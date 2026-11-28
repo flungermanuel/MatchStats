@@ -1,6 +1,7 @@
 """T4b: Kamerabewegung als Datentyp (CameraMotion, CameraPath, Matrixrechnung), ohne Bilder."""
 
 import pytest
+
 from matchstats.domain.camera import (
     IDENTITY,
     NO_CAMERA,

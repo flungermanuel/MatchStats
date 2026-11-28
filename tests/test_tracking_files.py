@@ -3,12 +3,12 @@
 import json
 
 import pytest
-from matchstats.domain.tracking import DetectionsDoc, FrameDetections, Track, TrackPoint
-from matchstats.infrastructure.stage_files import FileStageStore
 
 from matchstats.domain.detection import Detection
 from matchstats.domain.result import SCHEMA_VERSION, RunResult
+from matchstats.domain.tracking import DetectionsDoc, FrameDetections, Track, TrackPoint
 from matchstats.infrastructure.result_store import load_result, save_result
+from matchstats.infrastructure.stage_files import FileStageStore
 
 
 def _doc() -> DetectionsDoc:

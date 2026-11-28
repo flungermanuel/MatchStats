@@ -3,9 +3,9 @@
 from dataclasses import replace
 
 import numpy as np
-from matchstats.domain.camera import IDENTITY, NO_CAMERA, CameraDoc, CameraMotion, CameraPath
 
 from matchstats.application.tracking_stages import camera_stage, track_stage
+from matchstats.domain.camera import IDENTITY, NO_CAMERA, CameraDoc, CameraMotion, CameraPath
 from matchstats.domain.result import RunResult
 from matchstats.domain.settings import Settings
 from matchstats.domain.tracking import DetectionsDoc, Track, TrackPoint

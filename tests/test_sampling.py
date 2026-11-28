@@ -3,6 +3,7 @@
 import dataclasses
 
 import pytest
+
 from matchstats.domain.sampling import SampledFrame, frame_number, uniform_timestamps
 
 
