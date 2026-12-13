@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>matchstats Endversion</title>
+<style>
+  :root { --bg:#fbfbf9; --fg:#1c1f24; --mut:#5b626d; --card:#ffffff; --line:#c9ced6;
+          --ok:#1f7a4d; --okbg:#e6f4ec; --pl:#2457a6; --plbg:#e8effa; --pr:#9a6200; --prbg:#fdf2dc; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14161a; --fg:#e8eaed; --mut:#a2a9b4; --card:#1c1f25; --line:#3b414b;
+            --ok:#6fd3a0; --okbg:#173326; --pl:#8db4f5; --plbg:#1b2a45; --pr:#f0bd5c; --prbg:#3a2c10; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px 16px 48px; background:var(--bg); color:var(--fg);
+         font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  h2 { margin:34px 0 10px; font-size:18px; }
+  p.sub { margin:0 0 10px; color:var(--mut); }
+  .legend span { display:inline-block; margin:0 14px 6px 0; padding:3px 10px; border-radius:4px; }
+  .ok { background:var(--okbg); border:2px solid var(--ok); }
+  .pl { background:var(--plbg); border:2px dashed var(--pl); }
+  .pr { background:var(--prbg); border:2px dotted var(--pr); }
+  .scroll { overflow-x:auto; }
+  svg { display:block; width:100%; min-width:900px; height:auto; }
+  svg text { fill:var(--fg); font-size:12.5px; }
+  svg text.h { font-weight:700; font-size:13.5px; }
+  svg text.m { fill:var(--mut); font-size:11.5px; }
+  svg rect.ok { fill:var(--okbg); stroke:var(--ok); stroke-width:2; }
+  svg rect.pl { fill:var(--plbg); stroke:var(--pl); stroke-width:2; stroke-dasharray:7 4; }
+  svg rect.pr { fill:var(--prbg); stroke:var(--pr); stroke-width:2; stroke-dasharray:2 3; }
+  svg rect.zone { fill:none; stroke:var(--line); stroke-width:1.5; }
+  svg path.e { fill:none; stroke:var(--mut); stroke-width:1.6; marker-end:url(#a); }
+  table { width:100%; min-width:900px; border-collapse:collapse; background:var(--card); }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { font-size:12.5px; }
+  .tag { display:inline-block; padding:0 7px; border-radius:4px; font-size:12px; white-space:nowrap; }
+  pre { margin:0; padding:12px; background:var(--card); border:1px solid var(--line); border-radius:6px;
+        font:12.5px/1.5 Consolas, monospace; overflow-x:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:10px 14px; }
+  .card h3 { margin:0 0 6px; font-size:14px; }
+  .card ul { margin:0; padding-left:18px; }
+</style>
+</head>
+<body>
+<main>
+<h1>matchstats: Endversion (Zielbild)</h1>
+<p class="sub">Entwurf, Stand 26.11.2026. Grundlage: Projektbrief, Systemkarte Teil A, Workflow, Ideenliste. Keine Spezifikation.</p>
+<div class="legend">
+  <span class="ok">vorhanden</span>
+  <span class="pl">geplant (steht in Brief/Systemkarte)</span>
+  <span class="pr">Vorschlag, noch nicht entschieden</span>
+</div>
+
+<h2>1. Gesamtsystem</h2>
+<div class="scroll">
+<svg viewBox="0 0 1180 770" role="img" aria-label="Gesamtsystem: Nutzer, Einstiegspunkte, Anwendung, Worker, Speicher, Agenten">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0 0L10 5L0 10z" style="fill:var(--mut)"/></marker></defs>
+
+  <!-- Nutzer -->
+  <rect class="pl" x="40" y="10" width="250" height="52" rx="6"/>
+  <text class="h" x="52" y="32">Trainer / Analyst</text><text class="m" x="52" y="50">Auswertung, Halbzeit-Briefing, Korrekturen</text>
+  <rect class="pl" x="315" y="10" width="250" height="52" rx="6"/>
+  <text class="h" x="327" y="32">Liga / Verein</text><text class="m" x="327" y="50">Statistiken, Heatmap-Bilder, Mandanten</text>
+  <rect class="ok" x="890" y="10" width="250" height="52" rx="6"/>
+  <text class="h" x="902" y="32">Entwickler</text><text class="m" x="902" y="50">Kommandozeile, Prüfstände</text>
+
+  <!-- Einstieg -->
+  <rect class="pl" x="40" y="100" width="525" height="92" rx="6"/>
+  <text class="h" x="52" y="122">Weboberfläche (Browser)</text>
+  <text x="52" y="143">Upload · Projekt-/Spielliste · Kalibrierwerkzeug · Fortschritt</text>
+  <text x="52" y="161">Viewer: Video + Minimap + Heatmap + Statistik · Korrigieren · Export</text>
+  <text class="m" x="52" y="181">Technik offen (Vorschlag: React/TypeScript oder serverseitige Seiten)</text>
+  <rect class="ok" x="890" y="100" width="250" height="92" rx="6"/>
+  <text class="h" x="902" y="122">CLI (cli.py)</text>
+  <text x="902" y="143">match add · clip import · track</text>
+  <text x="902" y="161">evaluate · evaluate-teams</text>
+  <path class="e" d="M165 62V98"/><path class="e" d="M440 62V98"/><path class="e" d="M1015 62V98"/>
+
+  <!-- API -->
+  <rect class="pl" x="40" y="232" width="525" height="76" rx="6"/>
+  <text class="h" x="52" y="254">API-Dienst (HTTPS)</text>
+  <text x="52" y="275">Anmeldung · Rollen Liga / Verein / Trainer · Mandantentrennung</text>
+  <text class="m" x="52" y="295">Vorschlag: Python + FastAPI, damit er dieselben Anwendungsfälle direkt aufruft</text>
+  <path class="e" d="M300 192V230"/>
+
+  <!-- Anwendung -->
+  <rect class="ok" x="40" y="348" width="1100" height="72" rx="6"/>
+  <text class="h" x="52" y="370">Anwendungskern (application + domain) – dieselben Anwendungsfälle für CLI, API, Worker</text>
+  <text x="52" y="390">Spiel anlegen · Clip importieren · Lauf starten · Kalibrieren · Korrigieren · Kennzahlen · Bericht</text>
+  <text class="m" x="52" y="409">Ports: Library, Detector, Tracker, TeamClassifier, CameraMotionEstimator, StageStore … (heute vorhanden: Import und Verarbeitung)</text>
+  <path class="e" d="M300 308V346"/><path class="e" d="M1015 192V346"/>
+
+  <!-- Queue + Worker -->
+  <rect class="pl" x="40" y="465" width="200" height="80" rx="6"/>
+  <text class="h" x="52" y="488">Warteschlange</text><text x="52" y="509">Auftrag je Lauf</text><text class="m" x="52" y="530">Technik offen (z. B. DB-Tabelle)</text>
+  <rect class="pl" x="290" y="465" width="380" height="80" rx="6"/>
+  <text class="h" x="302" y="488">Worker (CPU, später ggf. GPU-Server)</text>
+  <text x="302" y="509">führt Pipeline-Stufen 0–8 aus, meldet Fortschritt</text>
+  <text class="m" x="302" y="530">Wiederaufnahme ab letzter fertiger Stufe</text>
+  <rect class="ok" x="720" y="465" width="420" height="80" rx="6"/>
+  <text class="h" x="732" y="488">Modelle und Bibliotheken (infrastructure)</text>
+  <text x="732" y="509">RF-DETR (Apache 2.0) · YOLO optional (AGPL) · OpenCV</text>
+  <text class="m" x="732" y="530">scipy · NumPy · ffmpeg · OpenVINO als Option (geplant)</text>
+  <path class="e" d="M140 420V463"/><path class="e" d="M240 505H288"/><path class="e" d="M670 505H718"/>
+
+  <!-- Speicher -->
+  <rect class="zone" x="40" y="590" width="630" height="170" rx="8"/>
+  <text class="h" x="52" y="612">Speicher (hinter dem Port „Library“)</text>
+  <rect class="ok" x="52" y="625" width="196" height="122" rx="6"/>
+  <text class="h" x="64" y="647">Dateien (heute)</text><text x="64" y="668">data\library\</text><text x="64" y="686">JSON je Stufe</text><text x="64" y="704">schema_version</text><text class="m" x="64" y="730">nie im Git</text>
+  <rect class="pl" x="258" y="625" width="196" height="122" rx="6"/>
+  <text class="h" x="270" y="647">Objektspeicher</text><text x="270" y="668">Videos, Renderings,</text><text x="270" y="686">große Stufen-Dateien</text><text class="m" x="270" y="730">Produkt offen (Lizenz!)</text>
+  <rect class="pr" x="464" y="625" width="196" height="122" rx="6"/>
+  <text class="h" x="476" y="647">Datenbank</text><text x="476" y="668">Nutzer, Rollen, Vereine,</text><text x="476" y="686">Spiele, Läufe, Status</text><text class="m" x="476" y="730">z. B. SQLite → PostgreSQL</text>
+  <path class="e" d="M480 545V588"/>
+
+  <!-- Agenten -->
+  <rect class="pl" x="720" y="590" width="420" height="170" rx="8"/>
+  <text class="h" x="732" y="612">Analyse-Agenten (nach Woche 5)</text>
+  <text x="732" y="636">Qualitätsprüfer · Taktik-Analyst · Chefanalyst</text>
+  <text x="732" y="656">Faktenprüfer · Frage-Agent</text>
+  <text x="732" y="684">lesen nur Kennzahlen und Qualitätsberichte,</text>
+  <text x="732" y="704">erkennen nichts im Bild</text>
+  <text x="732" y="728">Text erst nach Faktenprüfung und deiner Freigabe</text>
+  <text class="m" x="732" y="748">LLM-Anbieter offen; Daten nach außen nur nach Zustimmung</text>
+  <path class="e" d="M720 700H672"/>
+</svg>
+</div>
+
+<h2>2. Pipeline je Clip und Lauf</h2>
+<p class="sub">Jede Stufe liest nur Dateien der Vorstufen und schreibt ihre eigene. Ab Stufe 5 wird nur noch gerechnet, kein Video nötig (außer fürs Rendern des Videos).</p>
+<div class="scroll">
+<table>
+<tr><th>Nr</th><th>Stufe</th><th>Eingabe</th><th>Verfahren</th><th>Ausgabe</th><th>Port</th><th>Stand</th></tr>
+<tr><td>0</td><td>Import, Aufbereitung</td><td>Rohvideo (.MTS 1080i25 u. a.)</td><td>ffprobe; Deinterlacen (yadif)</td><td>clip.mp4, clip.json</td><td>Library, VideoPreparer</td><td><span class="tag ok">Import</span> <span class="tag pl">Deinterlacen</span></td></tr>
+<tr><td>1a</td><td>Kamerabewegung</td><td>jedes Bild</td><td>Lucas-Kanade + RANSAC</td><td>camera.json</td><td>CameraMotionEstimator</td><td><span class="tag ok">vorhanden</span></td></tr>
+<tr><td>1b</td><td>Aufnahmeprüfung</td><td>Video</td><td>Zoom/Jubel/Pause ausschließen (Regeln)</td><td>segments.json</td><td>SegmentClassifier</td><td><span class="tag pl">geplant, nicht verplant</span></td></tr>
+<tr><td>2</td><td>Erkennung</td><td>jedes N-te Bild (Start 5)</td><td>RF-DETR, ganzes Bild oder Kacheln</td><td>detections.json</td><td>Detector</td><td><span class="tag ok">vorhanden</span></td></tr>
+<tr><td>3</td><td>Spurbildung</td><td>detections, camera</td><td>ByteTrack-artig, Lücken interpoliert</td><td>tracks.json</td><td>Tracker</td><td><span class="tag ok">vorhanden</span></td></tr>
+<tr><td>4</td><td>Teams und Rollen</td><td>tracks, Bildausschnitte</td><td>Trikotfarbe, k-Means, Abstimmung je Spur</td><td>teams.json</td><td>TeamClassifier</td><td><span class="tag ok">Stufe da, Qualität offen</span> <span class="tag pl">Anbindung</span></td></tr>
+<tr><td>5</td><td>Kalibrierung, Projektion</td><td>Schlüsselbilder (Klicks), tracks</td><td>Homografie (Bild → Meter), Fortführung, Driftprüfung, Spielfeldfilter</td><td>calibration.json, pitch_tracks.json</td><td>Calibrator</td><td><span class="tag pl">Woche 2</span></td></tr>
+<tr><td>6</td><td>Qualitätsprüfung</td><td>alle Vorstufen</td><td>Regeln: Abdeckung, Güte, Auffälligkeiten</td><td>quality.json</td><td>QualityCheck</td><td><span class="tag pl">geplant</span></td></tr>
+<tr><td>7</td><td>Kennzahlen</td><td>pitch_tracks, teams, corrections</td><td>eine Klasse je Kennzahl</td><td>metrics.json</td><td>Metric</td><td><span class="tag pl">geplant</span></td></tr>
+<tr><td>8</td><td>Darstellung, Bericht</td><td>metrics, Spuren</td><td>deterministisch gerendert</td><td>Heatmap-PNG, Minimap-Video, annotiertes Video, report.md/PDF, CSV</td><td>Renderer</td><td><span class="tag ok">Spuren-Video</span> <span class="tag pl">Rest</span></td></tr>
+<tr><td>–</td><td>Korrekturen</td><td>Eingaben im Viewer</td><td>Team ändern, Spuren zusammenführen/entfernen, Rolle</td><td>corrections.json (Rohdaten bleiben)</td><td>–</td><td><span class="tag pr">Vorschlag</span></td></tr>
+</table>
+</div>
+
+<h2>3. Kennzahlen (ohne Ball)</h2>
+<div class="grid">
+  <div class="card"><h3>Team je Zeitpunkt</h3><ul><li>Schwerpunkt, Länge, Breite, Fläche, Kompaktheit</li><li>Abwehrlinie, Abstände der Linien und Teams</li><li>Überzahl in Zonen</li></ul></div>
+  <div class="card"><h3>Je Spieler über Zeit</h3><ul><li>Heatmap, Zonenanteile, Durchschnittsposition (Formation)</li><li>Laufwege, Tempo, Sprints (rauschempfindlich)</li><li>Pressing-Nähe als Stellvertreter</li></ul></div>
+  <div class="card"><h3>Verlässlichkeit und Extras</h3><ul><li>Abdeckung je Kennzahl, Kalibriergüte</li><li>Umschaltmomente (grob), Kamera-Coach</li><li>Mehrspiel-Vergleich (später); Ball und alles Ballabhängige verschoben</li></ul></div>
+</div>
+
+<h2>4. Code-Schichten</h2>
+<pre>cli  (heute)      web-api (später)      worker (später)        &lt;- Einstiegspunkte: nur verdrahten
+        \                |                  /
+         v               v                 v
+infrastructure   Dateien/Bibliothek · Video · Modelle · Renderer · Konfiguration · (DB, Objektspeicher, Queue)
+         |       implementiert die Ports
+         v
+application      Anwendungsfälle · Pipeline-Stufen · Ports (Schnittstellen)
+         |
+         v
+domain           Spiel · Clip · Lauf · Spur · Messung · Kalibrierung · Kennzahl (reine Daten und Regeln)
+
+Abhängigkeiten nur nach innen, geprüft durch tests/test_architecture.py.
+Neue Einstiegspunkte (API, Worker) brauchen vorher dein Ja und eine Entscheidungsnotiz.</pre>
+
+<h2>5. Datenmodell</h2>
+<pre>Verein/Liga (Mandant) [Vorschlag]
+ └─ Nutzer (Rolle: Liga | Verein | Trainer) [geplant]
+ └─ Spiel        match.json   id, Name, Datum, Teams + eigene Mannschaft [geplant]
+     └─ Clip     clip.json    Video, Halbzeit, fps, Auflösung, Aufnahme-Profil
+         └─ Lauf run.json     aufgelöste Parameter, Versionen
+             ├─ camera · segments · detections · tracks · teams
+             ├─ calibration · pitch_tracks
+             ├─ quality · metrics · summary
+             ├─ corrections        (getrennt von Rohdaten)
+             └─ render/ · report
+
+Regeln: Messung = Wert + Sichtbarkeit + Unsicherheit · unbekannt = null, nie 0
+        neue Parameter = neuer Lauf · jede Datei hat schema_version</pre>
+
+<h2>6. Querschnitt</h2>
+<div class="grid">
+  <div class="card"><h3>Technik</h3><ul><li>Python 3.13, Windows, nur CPU (Core Ultra 7, 16 GB)</li><li>Video immer Bild für Bild</li><li>Konfiguration: default.toml → eigene Datei → Profil → Aufruf</li><li>Stufen-Cache; Läufe über Nacht möglich</li><li>Beschleunigung später: OpenVINO/ONNX, Quantisierung</li></ul></div>
+  <div class="card"><h3>Prüfstände und Tests</h3><ul><li>pytest, ruff, Commit-Hook</li><li>Eigenes Testset (3 bis 5 Spiele): Recall/Precision nah/fern bei IoU 0,5, ID-Wechsel, Teamgenauigkeit</li><li>SoccerNet-GSR nur eingeschränkt passend</li><li>Agenten: berechenbare Fragen, Faktenprüfer-Quote</li></ul></div>
+  <div class="card"><h3>Sicherheit und Datenschutz</h3><ul><li>Keine Spielernamen, keine Rohdaten im Git oder bei Dritten</li><li>Einwilligung der Spieler, Vorsicht bei Jugend</li><li>Nutzungsrechte schriftlich festhalten</li><li><i>Vorschlag für den Webbetrieb:</i> HTTPS, gehashte Passwörter, Zugriff je Mandant, Löschfristen, Backups, Protokolle</li></ul></div>
+  <div class="card"><h3>Betrieb und Auslieferung (offen)</h3><ul><li>Variante lokal (Weboberfläche auf eigenem PC, später Installer)</li><li>Variante gehostet (Login, Server, Container)</li><li>Rechenleistung für ganze Spiele nicht gemessen</li><li>Lizenzen: RF-DETR Apache 2.0; YOLO AGPL nur optional; jede neue Abhängigkeit prüfen</li></ul></div>
+</div>
+
+<h2>7. Weg dorthin</h2>
+<div class="scroll">
+<table>
+<tr><th>Abschnitt</th><th>Inhalt</th></tr>
+<tr><td>Woche 0–1 (läuft)</td><td>Testset, Erkennen, Tracken (fertig) · Teamzuordnung T5 (in Arbeit) · Ausgabe T6 · Bericht T7</td></tr>
+<tr><td>Woche 2</td><td>Kalibrierwerkzeug, Minimap, Spielfeldfilter</td></tr>
+<tr><td>Woche 3–4</td><td>Dienst mit Upload, Warteschlange, Fortschritt, Viewer mit Heatmaps</td></tr>
+<tr><td>Woche 5</td><td>Prüfstand für die Bildverarbeitung über ganze Spiele</td></tr>
+<tr><td>Danach</td><td>Gespräche mit Trainern/Liga, Qualitätsprüfer, Analyse-Agenten, Mehrspiel-Vergleich, Bildexport</td></tr>
+</table>
+</div>
+
+<h2>8. Offene Entscheidungen</h2>
+<div class="card"><ul>
+  <li>Lokal oder gehostet, damit Login ja/nein</li>
+  <li>Web-Technik, Datenbank, Objektspeicher, Warteschlange</li>
+  <li>Korrekturen schon in Woche 3–4 oder später</li>
+  <li>Kalibrierung: Klickpunkte oder Linien-Erkennung per Netz</li>
+  <li>LLM-Anbieter für die Agenten und welche Daten er sehen darf</li>
+  <li>Welche Kennzahlen Trainer wirklich nutzen</li>
+</ul></div>
+</main>
+</body>
+</html>

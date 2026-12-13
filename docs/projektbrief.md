@@ -1,4 +1,7 @@
 # matchstats: Projektbeschreibung (Stand 12.11.2026)
+
+> **Hinweis (02.12.2026):** Der verbindliche Projektumfang steht in `docs/projektumfang.md` (Portfolio-Projekt, verkleinert). Bei Widerspruch gilt dieses Dokument dort.
+
  
 ## Kurzbeschreibung
 matchstats erzeugt aus eigenen Videoaufnahmen von Ligaspielen automatisch taktische Auswertungen: Positionsdaten, Heatmaps pro Spieler und Team, Formation, Kompaktheit und weitere Kennzahlen zur Mannschaftsform. Das Projekt ist zugleich Lernfeld für Systemarchitektur, Multi-Agent-Systeme und sauberes Vibe Coding (der Entwickler führt Regie, Claude Code implementiert, Tests und Prüfstände sichern die Qualität) und soll ein vorzeigbares Portfolio-Stück werden. Ein späterer Verkauf ist Zukunftsmusik.

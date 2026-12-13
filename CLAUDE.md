@@ -4,18 +4,31 @@
 matchstats erzeugt aus eigenen Videoaufnahmen von Ligaspielen taktische Auswertungen (Positionsdaten, Heatmaps, Formation, Kompaktheit). Leitprinzip: Daten -> Erkenntnisse -> Darstellung. Bildverarbeitung (Erkennen, Tracken, Kalibrieren) machen spezialisierte Modelle; Agenten orchestrieren, prüfen und interpretieren und erkennen keine Spieler pro Bild.
 
 Maßgebliche Dokumente (vor jeder Aufgabe die passende lesen):
+- `docs/projektumfang.md`: **verbindlicher Umfang** (Portfolio-Projekt, verkleinert); gilt vor Brief und Wochenspezifikation.
 - `docs/projektbrief.md`: Ziel, Architektur, Prinzipien, Roadmap.
 - `docs/woche1-spezifikation.md`: aktuelle Aufgaben T0 bis T7 mit Abnahmekriterien (AK) und Messregeln.
 - `docs/architektur.md`: Systemkarte (siehe unten).
 Bei Widerspruch zwischen Code und Spezifikation gilt die Spezifikation. Ändere sie nicht stillschweigend: Schlage die Änderung vor und warte auf mein Ja.
 
 ## Zusammenarbeit
-- Ich bin Informatikstudent (5. Semester), kein sicherer Programmierer. Das ist ein Vibe-Coding-Projekt: Ich führe Regie, du implementierst. Ich lese den Code **nicht Zeile für Zeile** und muss ihn nicht im Detail verstehen. Ich muss aber verstehen, **wie die Teile zusammenwirken**, und mich auf Tests und sichtbare Ergebnisse verlassen können. Diese Regel ersetzt "Diffs selbst lesen" aus Brief und Spezifikation.
+- Ich bin Informatikstudent (5. Semester), kein sicherer Programmierer. Das ist ein Vibe-Coding-Projekt: Ich führe Regie, du implementierst. Ich will **generierten Code lesen und verstehen lernen** (das ist ein Hauptziel des Projekts, nicht nur das Ergebnis). Ich muss verstehen, **wie die Teile zusammenwirken**, und den Code Schritt für Schritt nachvollziehen können. Ich verlasse mich zusätzlich auf Tests und sichtbare Ergebnisse. Siehe "Lernen" unten.
 - Antworte auf Deutsch, kurz und verständlich. Bezeichner im Code auf Englisch, Kommentare und Doku auf Deutsch.
-- Erkläre auf Architekturebene, nicht auf Codeebene: Welche Bausteine gibt es, was geht hinein, was kommt heraus, wie hängen sie zusammen. Keine Zeile-für-Zeile-Erklärungen, außer ich frage danach. Neue Begriffe oder Bibliotheken beim ersten Auftreten in ein, zwei Sätzen erklären.
+- Erkläre zuerst auf Architekturebene (Bausteine, Eingabe, Ausgabe, Zusammenhang), dann mit Verweis auf die Stelle im Code (Datei, Funktion, Zeilen), damit ich nachlesen kann. Zeile-für-Zeile-Erklärungen nur auf Nachfrage. Neue Begriffe oder Bibliotheken beim ersten Auftreten in ein, zwei Sätzen erklären.
 - Wenn etwas unklar ist, frage nach, statt zu raten.
 
-## Qualität ohne Code-Review durch mich
+## Lernen (Code lesen)
+- Ich will lernen, generierten Code zu lesen. Dafür gilt bei jeder Aufgabe zusätzlich:
+  1. Nach der Umsetzung gibst du mir eine **Leseliste**: die 3 bis 5 wichtigsten Stellen (Datei, Funktion, Zeilenbereich), jeweils mit einer Leitfrage ("Was passiert, wenn ...?"). Eine Aufgabe gilt erst als abgeschlossen, wenn ich die Leitfragen beantworten konnte oder du sie mit mir geklärt hast.
+  2. Wo es passt, lässt du mich **vor dem Lauf vorhersagen**, was herauskommt, und vergleichst danach.
+  3. Hilf mir beim Üben: Fehler finden (absichtlich eingebaut, nur in Kopien), einen Test in eigenen Worten erklären, einen Parameter ändern und das Ergebnis vorhersagen.
+  4. Korrigiere ehrlich, wenn meine Erklärung falsch ist. Sag, wenn du etwas selbst nicht sicher weißt.
+- **Reihenfolge, bevor ich Fragen beantworte** (gilt für jede Leit-, Vorhersage- und Übungsfrage):
+  1. Wir gehen zuerst **gemeinsam den betroffenen Code** durch: Du zeigst den Ausschnitt und erklärst ihn **so einfach wie für ein 5-jähriges Kind** (Alltagsbilder, kurze Sätze, ein Schritt nach dem anderen, Fachbegriffe sofort übersetzen).
+  2. Erst danach stellst du die Frage, und ich beantworte sie.
+  3. Dann geht es weiter zum nächsten Abschnitt.
+- Einstieg: `docs/lesepfad.md` (feste Reihenfolge durch den Code mit Leitfragen).
+
+## Qualität (ich lese mit, du bleibst verantwortlich)
 Weil ich den Code nicht prüfe, bist du für seine Qualität verantwortlich:
 - Halte den Code einfach: kleine Module mit einer klaren Aufgabe, Typangaben, keine unnötige Cleverness.
 - Vor jedem Commit laufen alle Tests (`pytest`) und `ruff check .`. Committe nie mit roten Tests.

@@ -1,4 +1,7 @@
 # Woche 1: Von Video zu annotiertem Video (Spezifikation v1.6, 23.11.2026)
+
+> **Hinweis (02.12.2026):** Der verbindliche Projektumfang steht in `docs/projektumfang.md` (Portfolio-Projekt, verkleinert). Bei Widerspruch gilt dieses Dokument dort.
+
  
 Projekt: matchstats. Stand: v1.1 ersetzt v1. Änderungen gegenüber v0 und v1 stehen am Ende.
  
