@@ -3,7 +3,7 @@
 ## Pitch
 matchstats macht aus einem selbst gefilmten Amateurspiel automatisch einen PDF-Bericht mit Heatmaps und einfachen Kennzahlen, damit Trainer und Analysten einen groben Überblick bekommen, ohne das Spiel nochmal anzuschauen.
 
-Die Werte sind **Anhaltswerte**, keine exakten Messungen. Hinweis: Automatische Kalibrierung, PDF und Kennzahlen gehen über den aktuellen `docs/projektumfang.md` hinaus. Die Entscheidung fällt in Schritt 02.
+Die Werte sind **Anhaltswerte**, keine exakten Messungen. Entschieden in Schritt 02 (13.12.2026): keine automatische Kalibrierung und kein PDF im Projekt; Team-Kennzahlen nur als freiwillige Zusatzaufgabe. Siehe `docs/anforderungen.md`.
 
 ## Beispiel
 - **Heute:** Ein Trainer hat 90 Minuten Video. Wer wissen will, wo das Team stand, schaut, spult und merkt es sich. Am Ende bleibt ein Eindruck, gezählt ist nichts.

@@ -1,9 +1,9 @@
 # Project Brief: matchstats
 
-Stand: 13.12.2026 (Schritt 01). Verbindlich für den Umfang bleibt `docs/projektumfang.md`.
+Stand: 13.12.2026 (Schritt 02). Verbindlich für den Umfang bleibt `docs/projektumfang.md`.
 
 ## 1. Name und Pitch
-**matchstats** macht aus einem selbst gefilmten Amateurspiel automatisch einen PDF-Bericht mit Heatmaps und einfachen Kennzahlen, damit Trainer und Analysten einen groben Überblick bekommen, ohne das Spiel nochmal anzuschauen. Werte sind Anhaltswerte. Details: `docs/pitch.md`. Hinweis: Automatik, PDF und Kennzahlen gehen über den Projektumfang hinaus, Entscheidung in Schritt 02.
+**matchstats** macht aus einem selbst gefilmten Amateurspiel ein annotiertes Video, eine Draufsicht und eine Heatmap, damit Trainer und Analysten einen groben Überblick bekommen, ohne das Spiel nochmal anzuschauen. Werte sind Anhaltswerte. Details: `docs/pitch.md`. Seit Schritt 02: Kalibrierung bleibt manuell, kein PDF; Team-Kennzahlen (Breite, Tiefe, Schwerpunkt) nur als freiwillige Zusatzaufgabe.
 
 ## 2. Bewerbungsziel
 - Berufseinstieg nach dem Studienabschluss im **Sommer 2027**.
@@ -38,7 +38,10 @@ Hauptziel: **AI-led Programmieren** lernen und selbst so arbeiten können:
 - Ein Fremder kann das Projekt nach der README starten.
 
 ## 8. Nicht-Ziele
-Web-Oberfläche, Hosting, Kubernetes, Ball-Erkennung, Fine-Tuning, Re-Identification, Verkauf. API mit Hintergrund-Worker: später entscheiden.
+Web-Oberfläche, Hosting, Kubernetes, Ball-Erkennung, Fine-Tuning, Re-Identification, Verkauf, automatische Kalibrierung (höchstens Spike nach der Heatmap), PDF-Bericht. API mit Hintergrund-Worker: später entscheiden.
+
+## Anforderungen (Schritt 02)
+Tabelle mit Beleg je Zeile: `docs/anforderungen.md`. Erfüllt: T0, T2 bis T6, Austauschbarkeit (Architekturtest), ehrliches Messen. Teilweise: frischer Klon (T1), langsamer Vergleichstest T3b, Gesamtlaufzeit, Datenschutz (Rechte), Reproduzierbarkeit (Docker fehlt). Offen: T7-Bericht, manuelle Kalibrierung, Draufsicht/Heatmap, Docker, CI, README. Cut-Reihenfolge: Team-Kennzahlen, API, zweites Spiel, Minimap-Video, Demo-GIF, Docker.
 
 ## 9. Top-Risiken
 | Risiko | Gegenmaßnahme |
@@ -50,7 +53,6 @@ Web-Oberfläche, Hosting, Kubernetes, Ball-Erkennung, Fine-Tuning, Re-Identifica
 | Automatische Kalibrierung funktioniert auf eigenen Aufnahmen nicht | kurzer Spike (10 Standbilder, fertiges Keypoint-Modell) vor jedem Umbau; sonst Rückfall auf manuelle Kalibrierung |
 
 ## 10. Offene Fragen
-- **Umfangsänderung (Schritt 02):** vollautomatische, grob geschätzte Kalibrierung, PDF-Bericht, einfache Team-Kennzahlen (Breite, Tiefe, Schwerpunkt). Gewünscht in Schritt 01, im Projektumfang bisher manuell bzw. gestrichen.
 - Annahmen mit Prüfweg: `docs/pitch.md`.
 - Zielrolle (Softwareentwicklung, Daten/KI, DevOps)?
 - Wann sind Prüfungen, wie viel Zeit bleibt im Januar und Februar?
@@ -64,7 +66,7 @@ Gebaut: Testset, Erkennung, Tracking mit Kamerabewegung, Teamzuordnung, annotier
 |---|---|---|
 | 00 | Start | erledigt (13.12.2026), Ergebnis: dieser Brief |
 | 01 | Idee und Nutzen | erledigt (13.12.2026), Ergebnis `docs/pitch.md`; Check: Frage 2 („unbekannt“ statt raten) gemeinsam geklärt |
-| 02 | Anforderungen und Scope | offen |
+| 02 | Anforderungen und Scope | Ergebnis `docs/anforderungen.md`; Entscheidung W1–W3 am 13.12.2026; erledigt. Check: Unterschied „teilweise/erfüllt“ (T1) und Durchschnitt verdeckt Torwart (F8) gemeinsam geklärt |
 | 03 | Planung | offen |
 | 04 | Architektur | offen |
 | 05 | Daten und Schnittstellen | offen |
