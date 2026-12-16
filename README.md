@@ -9,6 +9,18 @@ zuordnen und das Ergebnis als Video und Dateien ausgeben. Die Zuordnung ist noch
 `matchstats sample-frames` zieht die Testbilder (siehe "Testset"), `matchstats evaluate` misst die
 Detektoren (siehe "Erkennung messen"), `matchstats evaluate-teams` die Teamzuordnung.
 
+## Auf einen Blick
+
+```mermaid
+flowchart LR
+    V(["Fußballvideo"]) --> D["Personen<br/>erkennen"] --> T["Spuren<br/>bilden"] --> F["Teams<br/>zuordnen"] --> A(["Markiertes Video<br/>und Daten"])
+    T -.-> H(["Draufsicht und<br/>Heatmap (geplant)"])
+    classDef plan stroke-dasharray: 5 5
+    class H plan
+```
+
+Workflow, Datenfluss, Schichten und UML: [docs/diagramme.md](docs/diagramme.md).
+
 ## Voraussetzungen
 - Windows 11, Python 3.12 oder neuer (getestet mit 3.13), Git
 - ffmpeg (inkl. ffprobe): `winget install Gyan.FFmpeg`
