@@ -1,6 +1,6 @@
 # Project Brief: matchstats
 
-Stand: 13.12.2026 (Schritt 02). Verbindlich für den Umfang bleibt `docs/projektumfang.md`.
+Stand: 19.12.2026 (Schritt 03). Verbindlich für den Umfang bleibt `docs/projektumfang.md`.
 
 ## 1. Name und Pitch
 **matchstats** macht aus einem selbst gefilmten Amateurspiel ein annotiertes Video, eine Draufsicht und eine Heatmap, damit Trainer und Analysten einen groben Überblick bekommen, ohne das Spiel nochmal anzuschauen. Werte sind Anhaltswerte. Details: `docs/pitch.md`. Seit Schritt 02: Kalibrierung bleibt manuell, kein PDF; Team-Kennzahlen (Breite, Tiefe, Schwerpunkt) nur als freiwillige Zusatzaufgabe.
@@ -26,7 +26,7 @@ Hauptziel: **AI-led Programmieren** lernen und selbst so arbeiten können:
 5. Agenten sinnvoll und sparsam einsetzen.
 
 ## 6. Rahmen
-- **5 Stunden pro Woche**, allein.
+- **5 Stunden pro Woche**, allein, in kürzeren Blöcken (2 bis 3 à 1,5 bis 2 h). Prüfungen in der ersten Februarwoche.
 - Vorwissen: Grundverständnis von Python, Git und Docker; nach eigener Einschätzung kein starker Programmierer.
 - Laptop ohne NVIDIA-GPU, alles auf der CPU, kein Budget für Server.
 - Technik steht: Python, RF-DETR, eigener Tracker, OpenCV.
@@ -55,7 +55,7 @@ Tabelle mit Beleg je Zeile: `docs/anforderungen.md`. Erfüllt: T0, T2 bis T6, Au
 ## 10. Offene Fragen
 - Annahmen mit Prüfweg: `docs/pitch.md`.
 - Zielrolle (Softwareentwicklung, Daten/KI, DevOps)?
-- Wann sind Prüfungen, wie viel Zeit bleibt im Januar und Februar?
+- Fahrplan mit Meilensteinen und Prüfpunkt 31.01.2027: `docs/backlog.md` (Schritt 03).
 - Nutzungsrechte an den Aufnahmen schriftlich?
 
 ## Ist-Stand (13.12.2026)
@@ -67,7 +67,7 @@ Gebaut: Testset, Erkennung, Tracking mit Kamerabewegung, Teamzuordnung, annotier
 | 00 | Start | erledigt (13.12.2026), Ergebnis: dieser Brief |
 | 01 | Idee und Nutzen | erledigt (13.12.2026), Ergebnis `docs/pitch.md`; Check: Frage 2 („unbekannt“ statt raten) gemeinsam geklärt |
 | 02 | Anforderungen und Scope | Ergebnis `docs/anforderungen.md`; Entscheidung W1–W3 am 13.12.2026; erledigt. Check: Unterschied „teilweise/erfüllt“ (T1) und Durchschnitt verdeckt Torwart (F8) gemeinsam geklärt |
-| 03 | Planung | offen |
+| 03 | Planung | Ergebnis `docs/backlog.md` (Meilensteine M0 bis M4, MVP-Ziel 21.02.2027, Fertig 14.03.2027, Schätzungen); erledigt (19.12.2026). Check: Puffer vor Kürzen (Prüfpunkt) und Grund für ruhigen Kameraabschnitt (Kalibrierung gilt nur für eine Kameraeinstellung) gemeinsam ergänzt |
 | 04 | Architektur | offen |
 | 05 | Daten und Schnittstellen | offen |
 | 06 | Setup und Arbeitsweise | offen |

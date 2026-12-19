@@ -1,14 +1,97 @@
-# Backlog (gepflegt vom Planer)
+# Backlog und Fahrplan
 
-Stand: 2026-11-28. Grundlage: `docs/woche1-spezifikation.md` v1.6, T6 umgesetzt, laut Spezifikation folgt T7. Reihenfolge der Spezifikation: ... T5 -> **T6** -> T7.
+Stand: 19.12.2026 (Leitfaden Schritt 03). Grundlage: `docs/projektumfang.md` (verbindlich), Project Brief, Spezifikation v1.6.
+Rahmen: **5 h pro Woche** in **kürzeren Blöcken** (2 bis 3 Blöcke à 1,5 bis 2 h). Prüfungen in der **ersten Februarwoche**.
+Alle Stundenangaben sind **Schätzungen**, keine Messungen.
 
-## Nächste Aufgabe
+## Meilensteine
 
-**T7 Bericht und Entscheidung**
+| Meilenstein | Inhalt (prüfbar) | Ziel (geplant) |
+|---|---|---|
+| M0 Verstanden | Leitfaden 04 bis 06 erledigt: Aufbau und Datenformate in eigenen Worten erklärt | 03.01.2027 |
+| M1 Bericht | T7: `docs/berichte/t7-bericht.md` mit Kennzahlen, Laufzeiten, 6 Beispielbildern, Entscheidungsnotiz | 10.01.2027 |
+| M2 Heatmap | Für einen Clip: Kalibrierung, Positionen in Metern, Heatmap-Bild, Minimap-Video | 24.01.2027 |
+| Prüfpunkt | Ehrlich prüfen: Reicht die Zeit für das MVP im Februar? Sonst kürzen (siehe Kürzungsreihenfolge) | 31.01.2027 |
+| M3 MVP | README mit Demo, Bericht, Heatmap: vorzeigbar | 21.02.2027 |
+| M4 Fertig | CI grün, `docker compose` startet die Pipeline, README mit Grenzen, Bewerbungsmaterial | 14.03.2027 |
 
-- **Status:** noch nicht begonnen. Kennzahlen T3 bis T5, Laufzeiten, 6 Beispielbilder, Entscheidungsnotiz (Detektor, Kacheln, N, Lizenz). Damit endet Woche 1.
+## Wochenplan
 
-## Offene Nachbesserungen aus Reviews (nicht eingeplant)
+Jede Woche hat 2 bis 3 Blöcke. Ein Block ist eine Aufgabe (A-Nummer unten). Was nicht fertig wird, rutscht in die Pufferzeit, nicht in die Nacht.
+
+| Woche | Blöcke | Summe |
+|---|---|---|
+| KW 52 (21.–27.12.) | A1 Schritt 04 Architektur · A2 Schritt 05 Daten | ca. 4 h |
+| KW 53 (28.12.–03.01.) | A3 Schritt 06 Arbeitsweise · A4 T7a Kennzahlen-Tabelle · Puffer | ca. 5 h |
+| KW 1 (04.–10.01.) | A5 T7b Laufzeiten und Beispielbilder · A6 T7c Bericht und Entscheidungsnotiz | ca. 4 h |
+| KW 2 (11.–17.01.) | A7 H1 Kalibrierung (Punkte klicken) · A8 H2 Umrechnung in Meter | ca. 4 h |
+| KW 3 (18.–24.01.) | A9 H3 Heatmap-Bild · A10 H4 Minimap-Video | ca. 4 h |
+| KW 4 (25.–31.01.) | A11 README-Entwurf · Puffer · Prüfpunkt | ca. 3 h |
+| KW 5 (01.–07.02.) | **Prüfungswoche:** keine Pflichtaufgabe, nur Puffer | 0 bis 2 h |
+| KW 6 (08.–14.02.) | A12 Demo-GIF und README fertig · A13 Schritt 08 Testen und Datenschutz | ca. 4 h |
+| KW 7 (15.–21.02.) | A14 Team-Kennzahlen (freiwillig) oder Puffer · **M3 MVP** | ca. 3 h |
+| KW 8 (22.–28.02.) | A15 CI (GitHub Actions) · A16 Dockerfile | ca. 4 h |
+| KW 9 (01.–07.03.) | A17 `docker compose` · A18 Schritt 10 Dokumentation | ca. 4 h |
+| KW 10 (08.–14.03.) | A19 Schritt 11 Bewerbung · Aufräumen · **M4 Fertig** | ca. 4 h |
+
+Verfügbar in 12 Wochen bei 5 h: ca. 55 bis 60 h (Prüfungswoche weniger). Die Aufgaben brauchen geschätzt 32 bis 40 h, der Rest ist Puffer.
+
+## Aufgaben
+
+Jede Aufgabe: höchstens 1 bis 2 h, endet mit **Ergebnis zum Ansehen**, **Selbsttest** (Eintrag in `docs/demo.md`) und **Leseliste**.
+
+| Nr. | Aufgabe | Ergebnis zum Ansehen | Selbsttest | h (Schätzung) |
+|---|---|---|---|---|
+| A1 | Leitfaden 04: Architektur erklären | Systemkarte `docs/architektur.md`, eigene Erklärung | Den Weg eines Videos durch die Schichten in 5 Sätzen erzählen | 2 |
+| A2 | Leitfaden 05: Daten und Schnittstellen | Beispiel aus `tracks.json` und `teams.json` | Ein Feld in `tracks.json` zeigen und sagen, was `null` dort bedeutet | 2 |
+| A3 | Leitfaden 06: Setup und Arbeitsweise | aufgeräumte Arbeitsregeln | `pytest` und `ruff check .` selbst ausführen, Ergebnis deuten | 1–2 |
+| A4 | T7a: Kennzahlen T3 bis T5 als Tabelle sammeln (aus vorhandenen Berichten und Entscheidungsnotizen, nichts erfinden), `docs/demo.md` anlegen | Tabelle im Berichtsentwurf | Eine Zahl aus der Tabelle in ihrer Quelle wiederfinden | 2 |
+| A5 | T7b: Laufzeiten je Stufe und 6 Beispielbilder (3 gut, 3 schlecht) | Bilder in `data/` (nicht im Git), Laufzeit-Tabelle | Ein schlechtes Beispiel ansehen und den Fehler benennen | 2 |
+| A6 | T7c: Bericht fertig, Entscheidungsnotiz (Detektor, Kacheln, N, Lizenz) | `docs/berichte/t7-bericht.md`, Notiz in `docs/entscheidungen/` | Die Detektor-Entscheidung in 3 Sätzen begründen | 2 |
+| A7 | H1: Kalibrierung: 4 oder mehr Punkte auf einem Schlüsselbild anklicken und speichern | Bild mit markierten Punkten, Kalibrierungsdatei | Punkte neu klicken: Datei ändert sich nachvollziehbar | 2 |
+| A8 | H2: Spielerpositionen (Fußpunkt) in Meter umrechnen | Positionsdatei, Kontrollbild mit Gitter auf dem Spielfeld | Eine Ecke des Strafraums: liegt der berechnete Punkt nahe am Sollwert? | 2 |
+| A9 | H3: Heatmap-Bild (deterministisch aus Daten) | PNG-Heatmap auf Spielfeld-Skizze | Zweimal rendern: Bilder sind gleich | 2 |
+| A10 | H4: Minimap-Video (Punkte von oben in Teamfarbe) | Minimap-MP4 | Video ansehen: bewegen sich die Punkte plausibel? | 2 |
+| A11 | README-Entwurf (Start, Ergebnis, Aufbau, Grenzen) | `README.md` | Nach README einen Lauf starten, ohne nachzufragen | 1–2 |
+| A12 | Demo-GIF (nur Punkte von oben oder unkenntlich, Datenschutz) und README fertig | GIF im README | GIF zeigt keine erkennbaren Personen | 1–2 |
+| A13 | Leitfaden 08: Teststrategie und Datenschutz-Checkliste | Checkliste | Einen Test in eigenen Worten erklären | 2 |
+| A14 | Freiwillig 3b: Team-Breite, Tiefe, Schwerpunkt | Tabelle und Verlaufsbild | Wert für ein Bild von Hand grob nachrechnen | 2–3 |
+| A15 | CI mit GitHub Actions (`pytest`, `ruff`) | grüner Haken auf GitHub | Absichtlich roten Test in einem Branch: CI wird rot | 2 |
+| A16 | Dockerfile (CPU, ohne Modelle im Image) | Image baut | `docker build` selbst ausführen | 2 |
+| A17 | `docker compose` startet die Pipeline auf einem Clip | Ergebnisordner aus dem Container | Ein Befehl, Ergebnis liegt in `data/` | 1–2 |
+| A18 | Leitfaden 10: Dokumentation abschließen | fertiges README, aufgeräumtes `docs/` | Fremde Person (oder du in 2 Wochen) startet das Projekt | 2 |
+| A19 | Leitfaden 11: Bewerbung | Case Study, Lebenslaufzeile, Interviewfragen | Projekt in 2 Minuten frei erklären | 2 |
+
+## Kürzungsreihenfolge (wenn die Zeit knapp wird)
+
+Aus Schritt 02, in dieser Reihenfolge weglassen: A14 Team-Kennzahlen → API (ohnehin "später entscheiden") → zweites Spiel → A10 Minimap-Video → Demo-GIF in A12 → Docker (A16, A17).
+
+## Risiken
+
+| Risiko | Wahrscheinlichkeit | Folge | Gegenmaßnahme | betrifft |
+|---|---|---|---|---|
+| Zeit reicht nicht (Feiertage, Prüfungen) | mittel | MVP rutscht nach hinten | Puffer in KW 53, 4, 5, 7; Prüfpunkt 31.01.; Kürzungsreihenfolge | M3 |
+| Draufsicht bei schwenkender, zoomender Kamera ungenau | hoch | Heatmap verzerrt | in A8 zuerst kurzen Abschnitt mit ruhiger Kamera nehmen; Kontrollbild mit Gitter; Grenze im Bericht nennen | M2 |
+| KI baut schneller, als ich verstehe | mittel | Ziel "Code erklären können" verfehlt | Leseliste je Aufgabe; nächste Aufgabe erst nach beantworteten Leitfragen | alle |
+| Demo zeigt erkennbare Personen | mittel | Datenschutzproblem | nur Punkte von oben oder unkenntlich; Bilder nie ins Git | M3 |
+| Kennzahlen für den Bericht fehlen oder sind nicht nachvollziehbar | niedrig | Bericht dünn | nur vorhandene Zahlen mit Quelle, sonst "unbekannt" oder neu messen | M1 |
+| Docker auf Windows ohne GPU macht Ärger (Größe, torch) | mittel | M4 später | CPU-Image, Modelle nicht ins Image; steht am Ende der Kürzungsreihenfolge | M4 |
+| Automatische Kalibrierung lockt (gestrichen) | niedrig | Zeitfresser | bleibt gestrichen; höchstens Spike nach M3 | M2 |
+
+## Wochenrhythmus (Vorschlag)
+
+- **2 bis 3 Blöcke pro Woche à 1,5 bis 2 h**, zum Beispiel ein Block unter der Woche und ein bis zwei am Wochenende.
+- **Ein Block = eine Aufgabe** mit eigenem Ergebnis. Am Blockende: Ergebnis ansehen, Selbsttest, Commit oder ehrlicher Zwischenstand in diesem Backlog.
+- **Blockanfang:** neue Sitzung, diese Datei lesen, Aufgabe nennen. Nicht mehrere Aufgaben in einer Sitzung stapeln.
+- **Sonntags 10 Minuten:** Wochenplan prüfen, rutscht etwas, Puffer verwenden oder kürzen.
+
+## Offene Nachbesserungen
+
+Die Liste im Archiv unten ist **eingefroren** (Teamzuordnung und Tracking nicht weiter ausbauen). Ein Punkt wird nur angefasst, wenn Bericht, Heatmap oder README ihn brauchen, zum Beispiel: Traceback bei falschem Konfigurationstyp (stört im README-Start), `--run` ignoriert `--config`.
+
+## Archiv (Stand bis T6, 28.11.2026)
+
+### Offene Nachbesserungen aus Reviews (nicht eingeplant)
 
 - `team_stage` importiert das private `_is_reusable` aus `tracking_stages.py`; es sollte öffentlich werden oder über ein Protocol laufen.
 - Fehlende Stichproben bei zu kurzem Video werden still verschluckt; eine Warnung ergänzen.
@@ -23,13 +106,13 @@ Stand: 2026-11-28. Grundlage: `docs/woche1-spezifikation.md` v1.6, T6 umgesetzt,
 - Review T5b2: `--run` ignoriert `--config`; neue Standardwerte wirken still auf alte Läufe.
 - Review T5b2: von Hand veränderte `teams.json` führt zu `KeyError`; der Cache erkennt Codeänderungen nur über `NAME`.
 
-## Rückfragen
+### Rückfragen
 
 Keine blockierende Frage offen.
 
 - **Zurückgestellt, nicht blockierend (Lizenz): Embedding-Modell für Teamzuordnung.** Nur falls Farbmerkmale auf weiterem Material nicht reichen. Optionen dann: (A) bei Farbmerkmalen bleiben, (B) kleines frei lizenziertes Embedding-Modell (nur Apache/MIT), (C) Handkorrektur je Spur. Empfehlung dann: A, solange die Genauigkeit gut ist.
 
-## Entscheidungen des Auftraggebers
+### Entscheidungen des Auftraggebers
 
 - 2026-11-25, Frage 1 "Wie wird 'meine Mannschaft' festgehalten?": **Option A, erst nicht festhalten.** T5 liefert nur "Team A/B" je Spur; `match.json` Version 2 (`teams`, `own_team`) kommt, wenn Kennzahlen aus Sicht einer Mannschaft gebraucht werden.
 - 2026-11-25, Stopp-Grund T5a (Trefferquote schlecht, ausgewertet): Auftraggeber entschied **"als Basislinie committen"**. Offene Verbesserung (Torwart/Schiedsrichter, dritte Farbgruppe) als Punkt in T5b oder später.
@@ -42,7 +125,7 @@ Keine blockierende Frage offen.
 - 2026-11-28, Rückfrage R1 "Was kommt als Nächstes?": Auftraggeber entschied **"T6 Ausgabe"**.
 - 2026-11-28, Plan T6 bestätigt (**"Ja, alles A"**): (1) `uncertainty` je Messpunkt in `tracks.json` bleibt `null` (Platzhalter), die Team-Unsicherheit bleibt in `teams.json`. (2) Rahmen dünn, sobald bei der Teamwahl eine Stimme abweicht (R2-A). (3) `matchstats run <video> --out <ordner>` führt den echten Ablauf aus, der Platzhalter-Code wird gelöscht; das Löschen ist damit erlaubt (R3-A).
 
-## Danach
+### Danach
 
 Nach T7 ist Woche 1 laut Spezifikation zu Ende; Planer meldet `fertig` und schlägt vor, `product-owner` oder Auftraggeber über Woche 2 entscheiden zu lassen.
 
@@ -52,7 +135,7 @@ Zurückgestellt, nicht eingeplant:
 - **Tracker-ID-Wechsel zwischen ähnlichen Personen:** vermutliche Ursache gemischter Spuren; Tracking-Stufe, Messung über die Kandidaten aus T4.
 - **Spielfeld-Filter mit Kalibrierung:** Woche 2; ersetzt dann den `GroundCheck`.
 
-## Erledigt
+### Erledigt
 
 - T0 Vorbereitung: 3 Clips geschnitten, Label Studio und COCO festgelegt (Details im Spezifikationsstand; kein eigener Commit-Hash ermittelt).
 - T1 `d3fce46`: Projektgerüst mit Schichtenarchitektur, CLI und Tests.
@@ -70,7 +153,7 @@ Zurückgestellt, nicht eingeplant:
 - T6 Ausgabe (Commit mit diesem Eintrag): `matchstats run <video> --out <ordner>` führt den echten Ablauf aus, Schema-Test für `tracks.json`, dünne Rahmen bei jeder abweichenden Teamstimme. Handlauf `data/ergebnis/t6_clip1`: rund 9,7 min für 60 s Video, 73 Spuren, feldgleich zu run-005; 23 von 50 Spuren mit Klasse dünn. Entscheidung `docs/entscheidungen/0014-ausgabe-t6.md`.
 - Review T6, offen: falscher Typ in der Konfiguration oder Fehler aus torch geben einen Traceback; `UNCERTAIN_ABOVE` ist keine Konfiguration; kein Test für einen erfolgreichen `python -m`-Lauf.
 
-## Stopp-Gründe
+### Stopp-Gründe
 
 - T5a (erledigt, Auftraggeber entschied "als Basislinie committen"): Trefferquote deutlich schlecht (z. B. Torhüter oder Schiedsrichter kaum von einem Team trennbar, weil gleiche Trikotfarbe): anhalten, Beispielbilder zeigen, Auftraggeber entscheidet (andere Merkmale, Handkorrektur, Ergebnis als Basislinie akzeptieren). Spezifikation verlangt in Woche 1 keine Zielwerte, aber das Ergebnis muss bewertet werden.
 - Beschriftete Klassen im Testset passen nicht zur Erwartung (z. B. fehlende Torhüter/Schiedsrichter-Boxen): Spezifikation T2 verlangt alle vier Klassen; Abweichung melden.
