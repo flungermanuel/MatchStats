@@ -1,8 +1,52 @@
 # matchstats: Systemkarte
 
-Stand: 2026-11-28, nach T6 (`matchstats run`: Ausgabe eines einzelnen Videos ohne Bibliothek, gleicher Ablauf wie `track`); davor T5b2 (Teams im Lauf `matchstats track`, Teamfarben in der Darstellung); davor T5c2b (Rasen-Filter je Spur); T5c2a (Farbmerkmal K3); T5c1 (Abstimmungs-Mindesthöhe, Standard aus); T5b1 Teams je Spur mit `teams.json`; T5a Teamzuordnung als Messung, T4b. Zwei Teile:
+Stand: 2026-12-24, mit dem Code abgeglichen (Dateinamen, Module, Dateiversionen); Code unverändert seit T6 (`matchstats run`: Ausgabe eines einzelnen Videos ohne Bibliothek, gleicher Ablauf wie `track`); davor T5b2 (Teams im Lauf `matchstats track`, Teamfarben in der Darstellung); davor T5c2b (Rasen-Filter je Spur); T5c2a (Farbmerkmal K3); T5c1 (Abstimmungs-Mindesthöhe, Standard aus); T5b1 Teams je Spur mit `teams.json`; T5a Teamzuordnung als Messung, T4b. Drei Teile:
+- **Kurzfassung**: das Wichtigste auf einer Seite, zum Einstieg.
 - **Teil A: Zielbild** (abgeleitet aus `docs/workflow-spielanalyse.md`): wie das fertige System aufgebaut ist. Ein **Entwurf zur Bestätigung**, keine Spezifikation. Er ändert weder die Schichten aus CLAUDE.md noch die Woche-1-Spezifikation.
 - **Teil B: Stand heute**: was im Repo existiert. Was nicht als *(geplant)* markiert ist, existiert. **unklar** = im Repo nicht gefunden oder nicht entschieden.
+
+# Kurzfassung
+
+**In einem Satz:** Ein Video läuft durch mehrere Stufen; jede Stufe legt ihr Ergebnis als Datei ab, und die nächste arbeitet damit weiter.
+
+```mermaid
+flowchart LR
+    CLI["cli.py<br/>Befehl lesen"] --> JOB["tracking_job.py<br/>Stufen verdrahten"]
+    JOB --> E["Erkennung<br/>detections.json"]
+    E --> K["Kamera<br/>camera.json"]
+    K --> T["Spuren<br/>tracks.json"]
+    T --> M["Teams<br/>teams.json"]
+    M --> R["Darstellung<br/>tracks.mp4"]
+    R --> S["Kennzahlen<br/>summary.json"]
+```
+
+Die Pfeile zeigen die Reihenfolge, nicht jede Datei, die eine Stufe liest. Das genaue Bild steht in `docs/diagramme.md`, Abschnitt 3.
+
+| Schicht | Alltagsbild (Restaurant) | Aufgabe |
+|---|---|---|
+| `cli` | Kellner | Befehl lesen, Ergebnis melden |
+| `infrastructure` | Geräte und Lieferanten | Video, Dateien, KI-Modell, Verdrahtung |
+| `application` | Rezept | Stufen und Schnittstellen (Ports) |
+| `domain` | Grundbegriffe | Datentypen und Regeln |
+
+Jede Schicht darf nur weiter innen liegende benutzen (`cli` -> `infrastructure` -> `application` -> `domain`). `tests/test_architecture.py` prüft das.
+
+## Tech-Stack
+
+Lizenzen laut Metadaten der installierten Pakete (24.12.2026), außer wo anders angegeben. "Nicht dokumentiert" heißt: Im Repo steht keine Begründung.
+
+| Baustein | Wofür | Warum | Alternative | Lizenz | Beleg |
+|---|---|---|---|---|---|
+| Python (mindestens 3.12) | Sprache | nicht dokumentiert | nicht dokumentiert | PSF (nicht im Repo belegt) | `pyproject.toml` |
+| RF-DETR (mit PyTorch, CPU) | Personen erkennen | freie Lizenz, in der Messung besser bei fernen Spielern | YOLO: schneller, aber AGPL und schwächer bei fernen Spielern | Apache 2.0; PyTorch: mehrere freie Lizenzen | Notiz 0004 |
+| YOLO (ultralytics) | nur Vergleich, optional | Vergleichswert | siehe RF-DETR | **AGPL-3.0** | Notiz 0004 |
+| Eigener Tracker (NumPy, SciPy) | Boxen zu Spuren verbinden | überschaubar, mit künstlichen Daten testbar | ultralytics, boxmot (verworfen) | eigener Code; SciPy: BSD | Notiz 0006 |
+| OpenCV | Video lesen und schreiben, Kamerabewegung | nicht dokumentiert | nicht dokumentiert | Apache 2.0 | `pyproject.toml`, Notiz 0008 |
+| NumPy | Rechnen, Teamfarben | keine neue Abhängigkeit, deterministisch | Embedding-Modell (zurückgestellt) | BSD-3-Clause und weitere freie | Notiz 0009 |
+| Pillow | Bilder | nicht dokumentiert | nicht dokumentiert | MIT-CMU | `pyproject.toml` |
+| JSON-Dateien | Ergebnisse speichern | jede Stufe einzeln wiederholbar | Datenbank | keine | Notizen 0005, 0006 |
+| Label Studio (eigene Umgebung) | Testbilder beschriften | lokal, ohne Docker | siehe Notiz | Apache 2.0 (laut Notiz) | Notiz 0003 |
+| pytest, ruff | Tests, Stilprüfung | nicht dokumentiert | nicht dokumentiert | MIT | `pyproject.toml` |
 
 # Teil A: Zielbild
 
@@ -97,7 +141,7 @@ Abhängigkeiten zeigen nur nach innen: `cli` -> `infrastructure` -> `application
 
 Begriffe:
 - **Port**: Schnittstelle, also die Festlegung, was ein Baustein können muss. Die Stufen kennen nur den Port, nicht die Umsetzung (RF-DETR, OpenCV).
-- **Stufe**: ein Verarbeitungsschritt mit fester Ein- und Ausgabedatei. Heute: Erkennung und Spurbildung.
+- **Stufe**: ein Verarbeitungsschritt mit fester Ein- und Ausgabedatei. Heute: Erkennung, Kamerabewegung, Spurbildung und Teams. Danach folgt die Darstellung (Video und Bilder).
 - **Spur (Track)**: Folge von Boxen einer Person mit gleichbleibender ID über die Zeit. Bilder ohne Erkennung werden überbrückt und als `visible: false` markiert.
 - **Kamerabewegung und Kamerapfad**: Schwenk, Drehung und Zoom der Kamera von einem Bild zum nächsten, als 2x3-Matrix. Dazu werden Bildpunkte mit Lucas-Kanade (verfolgt Punkte von Bild zu Bild) verfolgt und mit RANSAC (passt eine Bewegung an und verwirft Ausreißer wie bewegte Spieler) geschätzt. Der Kamerapfad verkettet die Schritte. Fehlt eine Schätzung, steht `null` (unbekannt, nicht "keine Bewegung").
 - **Stufen-Cache**: Die Erkennung wird wiederverwendet, wenn die gespeicherte Datei zu Parametern und Video passt. Siehe Abschnitt 3.
@@ -113,13 +157,13 @@ Begriffe:
 | CLI `track` (neu in T4) | `cli.py` -> `infrastructure/tracking_job.py` | `--game`, `--clip`, `--variant whole\|tiles`, `--run run-NNN` (optional), `--no-render`, `--camera`/`--no-camera`, `--config`, `--library` | Neuer Lauf (oder bestehender) im Clip-Ordner, siehe Abschnitt 3 |
 | CLI `run` (T6) | `cli.py` -> `infrastructure/tracking_job.py` (`run_video_job`, gleiche Stufen wie `track`) | Video, `--out` (Pflicht), `--config`, `--no-render` | Ordner mit `detections.json`, `camera.json`, `tracks.json` (v2), `teams.json`, `summary.json` (v4), `render\`. Ohne Bibliothek, Profil `unbekannt`, kein `run.json`, kein Stufen-Cache. Bricht ab, wenn der Ordner schon Ergebnisse enthält. Der Platzhalter `application/pipeline.py` ist gelöscht |
 | CLI `match add`, `clip import`, `clip list` | `cli.py`, `file_library.py`, `clip_table.py` | Spiel-ID, Video, Profil | `match.json`, Clip-Ordner mit Kopie des Videos und `clip.json` (fps, Auflösung, Länge per ffprobe) |
-| CLI `evaluate` | `cli.py`, `evaluation_job.py` | `--game --half` (Bibliothek) oder `--testset --images` (alt) | `report.json`, `report.md`, `overlays\` |
+| CLI `evaluate` | `cli.py`, `evaluation_job.py`, `evaluation_report.py` (schreibt den Bericht) | `--game --half` (Bibliothek) oder `--testset --images` (alt) | `report.json`, `report.md`, `overlays\` |
 | CLI `evaluate-teams` (neu in T5a) | `cli.py`, `evaluation_job.py` (`run_team_evaluation`), `application/team_evaluation.py` | `--game --half --out` (Pflicht), `--overlays` (Standard 6), `--config`, `--library` | `team_report.json`, `team_report.md`, `overlays\` (Fehler zuerst, rot) |
 | Stufe Teams je Spur (T5b1) | `application/team_stage.py` (`team_stage`, Port `TeamsStore`), Typen und Abstimmung in `domain/teams.py`, Dateien in `infrastructure/stage_files.py` | `tracks.json` (als `RunResult`), Video (`FrameSource`), `TeamClassifier`, `GroundCheck` | `teams.json`. Läuft im `track`-Befehl (T5b2), kein eigener CLI-Befehl |
 | Auswahl der Teamverfahren (T5b2) | `infrastructure/team_factory.py` (`build_team_classifier`, `build_ground_check`) | Einstellungen | Klassifikator `color-lab` und Rasen-Prüfung `grass-hsv` mit ihrem Namen (Cache-Schlüssel) |
 | Teamzuordnung (T5a, Merkmal K3 seit T5c2a) | Port `application/team_classifier.py` (`TeamClassifier`), Umsetzung `infrastructure/color_team_classifier.py` (Name `color-lab`), Typen `domain/teams.py` | Mengen pro Clip: Bilder und Boxen (Box i in Bild i; Bild darf ein Ausschnitt mit Fußstreifen sein) | je Box Klasse (`team_a`, `team_b`, `goalkeeper`, `referee`) und Sicherheit, oder `None` (unbekannt) |
 | Rasen-Filter je Spur (T5c2b) | Port `application/ground_check.py` (`GroundCheck`), Umsetzung `infrastructure/grass_ground_check.py` (Name `grass-hsv`), Rasenmaske `infrastructure/color_space.py` (`grass_mask`), Spur-Regel `domain/teams.py` | Ausschnitte der Stichproben (Box plus Fußstreifen) | Rasenanteil je Box (0 bis 1, `null` wenn nicht messbar); Spur-Median; unter `team_ground_min_share` -> `off_field` |
-| CLI `sample-frames` | `cli.py`, `frame_sampler.py` | Videos, `--out`, `--count` | PNGs + `manifest.json`. **Nicht** an die Bibliothek angebunden (siehe 6) |
+| CLI `sample-frames` | `cli.py`, `frame_sampler.py`, Auswahlregel in `domain/sampling.py` | Videos, `--out`, `--count` | PNGs + `manifest.json`. **Nicht** an die Bibliothek angebunden (siehe 6) |
 | Stufe Erkennung | `application/tracking_stages.py` (`detect_stage`) | `FrameSource` (jedes N-te Bild), `Detector`, `StageStore` | `detections.json` |
 | Stufe Kamerabewegung (T4b) | `application/tracking_stages.py` (`camera_stage`), Port `application/camera_estimator.py`, Umsetzung `infrastructure/opencv_camera.py` | Video, jedes Bild (verkleinertes Graubild) | `camera.json` (je Bild 2x3-Matrix oder `null`) |
 | Kamerapfad | `domain/camera.py` (`CameraPath`, `NO_CAMERA`) | `camera.json` | verkettet die Bewegungen zwischen zwei Bildern; Tracker verschiebt seine Vorhersage damit |
@@ -133,6 +177,7 @@ Begriffe:
 | Verdrahtung Track-Lauf | `infrastructure/tracking_job.py` (`run_track_job`) | Bibliothek, Clip, Variante, Konfiguration | Lauf-Ordner, `summary.json` (v4). Baut den Detektor erst, wenn wirklich erkannt werden muss; führt seit T5b2 die Teamstufe aus |
 | Detektor-Port und Detektoren | `application/detector.py`; `infrastructure/rfdetr_detector.py`, `yolo_detector.py` | Bild (RGB) | Personenboxen (`Detection`: Box in Pixeln, Score). RF-DETR ist Hauptdetektor; YOLO nur mit Extra `[yolo]` (AGPL) |
 | Kacheln | `domain/tiling.py`, `application/tiling.py` (`TiledDetector`) | Bild | Boxen im Bild-Koordinatensystem, Doppelte per NMS entfernt. **Im `track`-Befehl nicht am echten Clip getestet** |
+| Erkennung als Datentyp | `domain/detection.py` | Boxen mit Score | `Detection`, Überlappung (`iou`), Entfernen von Doppelten (`non_max_suppression`) |
 | Messregeln | `domain/metrics.py`, `application/evaluation.py` | Erkennungen, Beschriftungen | Treffer (IoU >= 0,5), Recall, Precision, nah/fern. Fehlende Werte bleiben `None` |
 | Parameter | `domain/settings.py`, `infrastructure/config_loader.py` (`load_settings`), `infrastructure/default.toml` | Dateien, Profil, Aufruf | `Settings` (Abschnitt 4) |
 | Bibliothek | `domain/library.py`, `application/library.py` (Port), `infrastructure/file_library.py` | Bibliotheksordner | Liest und schreibt die JSON-Dateien. Import überschreibt nie einen Clip |

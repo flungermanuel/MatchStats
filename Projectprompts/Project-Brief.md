@@ -68,7 +68,7 @@ Gebaut: Testset, Erkennung, Tracking mit Kamerabewegung, Teamzuordnung, annotier
 | 01 | Idee und Nutzen | erledigt (13.12.2026), Ergebnis `docs/pitch.md`; Check: Frage 2 („unbekannt“ statt raten) gemeinsam geklärt |
 | 02 | Anforderungen und Scope | Ergebnis `docs/anforderungen.md`; Entscheidung W1–W3 am 13.12.2026; erledigt. Check: Unterschied „teilweise/erfüllt“ (T1) und Durchschnitt verdeckt Torwart (F8) gemeinsam geklärt |
 | 03 | Planung | Ergebnis `docs/backlog.md` (Meilensteine M0 bis M4, MVP-Ziel 21.02.2027, Fertig 14.03.2027, Schätzungen); erledigt (19.12.2026). Check: Puffer vor Kürzen (Prüfpunkt) und Grund für ruhigen Kameraabschnitt (Kalibrierung gilt nur für eine Kameraeinstellung) gemeinsam ergänzt |
-| 04 | Architektur | offen |
+| 04 | Architektur | in Arbeit (24.12.2026): `docs/architektur.md` abgeglichen, Kurzfassung und Tech-Stack ergänzt; Schichten, Befehl und Ablauf besprochen. Offen: Datentypen (Frage), Austauschbarkeit, eigene Erklärung |
 | 05 | Daten und Schnittstellen | offen |
 | 06 | Setup und Arbeitsweise | offen |
 | 07 | Implementierung | offen |
